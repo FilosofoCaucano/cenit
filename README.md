@@ -113,6 +113,36 @@ npx cap sync android
 app siempre, de modo que en una tablet no aparezca el marco de vista previa de
 escritorio.
 
+## Pruebas
+
+```bash
+pip install -r requirements-dev.txt
+pytest                  # todo
+pytest -m "not lento"   # sin los barridos anchos, unos segundos
+```
+
+Hacen falta Python y **Node**: la mitad de las pruebas corren el motor solar
+del móvil.
+
+| Archivo | Qué comprueba |
+|---|---|
+| `tests/test_motor_solar.py` | El motor de Python contra la astronomía: solsticios, equinoccios, los extremos de la ecuación del tiempo, y que en el instante que anuncia la app el sol esté de verdad en el cenit |
+| `tests/test_paridad.py` | Que escritorio y móvil den exactamente lo mismo |
+| `tests/motor_js.py` | Extrae el motor solar de `preview_movil.html` y lo corre en Node |
+
+La paridad es la que importa. La misma astronomía está escrita dos veces —en
+Python y en JavaScript— y nada obliga a las dos copias a estar de acuerdo: ya
+se separaron una vez y las dos apps mostraban días distintos para el mismo
+municipio. Las pruebas corren los dos motores sobre las mismas entradas (los
+280 municipios, y por separado toda la franja tropical durante 25 años) y
+comparan tanto los instantes como el día en hora de Colombia, que es lo único
+que el usuario llega a ver.
+
+El JavaScript no se copia a un archivo aparte para poder probarlo: se extrae en
+caliente del bloque delimitado por `/*MOTOR*/` y `/*FINMOTOR*/` dentro de
+`preview_movil.html`. Una copia sería una tercera versión que mantener, y el
+test acabaría validando código muerto.
+
 ## Datos
 
 `lugares.py` se genera desde el dataset de Colombia de [GeoNames](https://download.geonames.org/export/dump/).

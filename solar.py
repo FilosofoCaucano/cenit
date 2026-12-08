@@ -111,8 +111,12 @@ def solar_noon_utc(day, longitude_deg: float) -> datetime:
     )
 
 
-def solar_elevation(dt: datetime, lat_deg: float, lon_deg: float) -> float:
-    """Elevación solar (grados) sobre el horizonte para una ubicación e instante dados."""
+def horizontal_position(dt: datetime, lat_deg: float, lon_deg: float):
+    """Posición del sol en el cielo: (elevación, azimut) en grados.
+
+    El azimut se mide desde el norte y en sentido horario, como una brújula:
+    0° = norte, 90° = este, 180° = sur, 270° = oeste.
+    """
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     dt = dt.astimezone(timezone.utc)
@@ -121,18 +125,68 @@ def solar_elevation(dt: datetime, lat_deg: float, lon_deg: float) -> float:
 
     utc_minutes = dt.hour * 60 + dt.minute + dt.second / 60
     true_solar_time = utc_minutes + 4 * lon_deg + eot
+    # Ángulo horario: negativo antes del mediodía solar, positivo después.
     hour_angle = (true_solar_time / 4.0) - 180.0
 
     lat_rad = math.radians(lat_deg)
     decl_rad = math.radians(decl)
     ha_rad = math.radians(hour_angle)
 
-    return math.degrees(
+    elevation = math.degrees(
         math.asin(
             math.sin(lat_rad) * math.sin(decl_rad)
             + math.cos(lat_rad) * math.cos(decl_rad) * math.cos(ha_rad)
         )
     )
+
+    # Con atan2 en vez de despejar un acos: acos pierde el signo y obliga a
+    # decidir aparte si el sol está al este o al oeste, y encima se vuelve
+    # numéricamente inestable justo cuando el sol pasa cerca del cenit, que
+    # es el caso que a esta aplicación le importa.
+    azimuth = math.degrees(
+        math.atan2(
+            -math.cos(decl_rad) * math.sin(ha_rad),
+            math.sin(decl_rad) * math.cos(lat_rad)
+            - math.cos(decl_rad) * math.sin(lat_rad) * math.cos(ha_rad),
+        )
+    ) % 360.0
+
+    return elevation, azimuth
+
+
+def solar_elevation(dt: datetime, lat_deg: float, lon_deg: float) -> float:
+    """Elevación solar (grados) sobre el horizonte para una ubicación e instante dados."""
+    return horizontal_position(dt, lat_deg, lon_deg)[0]
+
+
+def solar_azimuth(dt: datetime, lat_deg: float, lon_deg: float) -> float:
+    """Azimut solar (grados desde el norte, sentido horario)."""
+    return horizontal_position(dt, lat_deg, lon_deg)[1]
+
+
+def shadow_azimuth(dt: datetime, lat_deg: float, lon_deg: float) -> float:
+    """Hacia dónde apunta la sombra: justo al contrario que el sol.
+
+    Es el dato que delata el paso cenital sin instrumentos. En Colombia, medio
+    año la sombra del mediodía apunta al sur y el otro medio al norte; el día
+    en que se da vuelta es, precisamente, el del paso cenital.
+    """
+    return (solar_azimuth(dt, lat_deg, lon_deg) + 180.0) % 360.0
+
+
+# Los ocho rumbos de la rosa de los vientos, empezando por el norte y girando
+# en el sentido de las agujas del reloj, que es como se mide el azimut. Vive
+# aquí, y no en la interfaz, porque el escritorio y el móvil tienen que
+# ponerle el mismo nombre a la misma dirección.
+RUMBOS = [
+    "norte", "noreste", "este", "sureste",
+    "sur", "suroeste", "oeste", "noroeste",
+]
+
+
+def rumbo(azimuth_deg: float) -> str:
+    """Nombre del rumbo más cercano a un azimut en grados."""
+    return RUMBOS[int((azimuth_deg % 360) / 45 + 0.5) % 8]
 
 
 def shadow_length(height_m: float, elevation_deg: float):
