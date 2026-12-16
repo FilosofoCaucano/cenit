@@ -4,6 +4,8 @@
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Descargas](https://img.shields.io/github/downloads/FilosofoCaucano/cenit/total.svg)](https://github.com/FilosofoCaucano/cenit/releases)
 
+> **English:** Cenit finds the two dates each year when the sun passes directly overhead at solar noon, for any Colombian municipality. The desktop app (Python, CustomTkinter and Matplotlib) has downloads for Windows and Linux. The Android app has no release yet.
+
 Calcula, para cualquier ubicación de Colombia, las dos fechas del año en que el
 sol pasa exactamente por el cenit al mediodía solar: el momento en que los
 objetos verticales no proyectan sombra.
