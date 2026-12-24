@@ -7,6 +7,7 @@ sombra). Es un fenómeno exclusivo de la franja tropical, que cubre menos
 del 40% de la superficie terrestre y del que Colombia goza en su totalidad.
 """
 
+import math
 from datetime import datetime, timedelta
 
 import customtkinter as ctk
@@ -28,6 +29,10 @@ DIAS_ENTRE_TROPICOS_PCT = 39.8  # % de la superficie terrestre entre los trópic
 # Cuánto se sigue mostrando "¡Es ahora!" después del instante exacto, antes de
 # pasar a contar hacia el siguiente paso.
 SEGUNDOS_AVISO_PASO = 300
+
+# El nombrado de rumbos vive en solar.py: el móvil tiene que llamar igual a
+# las mismas direcciones, y así hay una sola tabla que mantener.
+rumbo = solar.rumbo
 
 
 class CenitApp(ctk.CTk):
@@ -218,6 +223,40 @@ class CenitApp(ctk.CTk):
         self.canvas = FigureCanvasTkAgg(self.figure, master=chart_card)
         self.canvas.get_tk_widget().pack(padx=12, pady=(0, 16), fill="both", expand=True)
 
+        # Brújula: hacia dónde apunta la sombra
+        compass_card = ctk.CTkFrame(container, corner_radius=14)
+        compass_card.grid(row=5, column=0, columnspan=2, sticky="nsew", pady=(16, 4))
+        compass_card.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(
+            compass_card,
+            text="Hacia dónde apunta la sombra",
+            font=ctk.CTkFont(size=14, weight="bold"),
+        ).grid(row=0, column=0, columnspan=2, padx=16, pady=(16, 4), sticky="w")
+        ctk.CTkLabel(
+            compass_card,
+            text="El cielo visto desde arriba: el centro es el cenit y el borde, el horizonte",
+            font=ctk.CTkFont(size=12),
+            text_color="gray70",
+        ).grid(row=1, column=0, columnspan=2, padx=16, pady=(0, 8), sticky="w")
+
+        self.compass_figure = Figure(figsize=(4.1, 4.1), dpi=100, facecolor="#242424")
+        self.compass_ax = self.compass_figure.add_subplot(111, projection="polar")
+        self.compass_canvas = FigureCanvasTkAgg(self.compass_figure, master=compass_card)
+        self.compass_canvas.get_tk_widget().grid(
+            row=2, column=0, padx=(12, 4), pady=(0, 16), sticky="nsew"
+        )
+
+        self.compass_text = ctk.CTkLabel(
+            compass_card,
+            text="—",
+            font=ctk.CTkFont(size=13),
+            justify="left",
+            anchor="nw",
+            wraplength=420,
+        )
+        self.compass_text.grid(row=2, column=1, padx=(8, 20), pady=(0, 16), sticky="nsew")
+
     # --------------------------------------------------------------- logic --
 
     def _calcular(self):
@@ -257,6 +296,7 @@ class CenitApp(ctk.CTk):
         self._update_passages_panel()
         self._update_facts_panel()
         self._update_chart()
+        self._update_compass()
         self._start_countdown()
 
     def _update_header(self):
@@ -339,6 +379,157 @@ class CenitApp(ctk.CTk):
             shadows.append(min(length, 5) if length is not None else None)
 
         self.ax.plot(hours, shadows, label=label, color=color, linewidth=2)
+
+    # ------------------------------------------------------------ brújula --
+
+    def _update_compass(self):
+        """Recorrido del sol por el cielo y aguja de la sombra al mediodía.
+
+        Es un diagrama de trayectoria solar: el cielo visto desde abajo, con el
+        cenit en el centro y el horizonte en el borde. El día del paso cenital
+        la curva pasa justo por el centro, y ahí se ve de un golpe lo que el
+        resto de la aplicación cuenta con números.
+        """
+        ax = self.compass_ax
+        ax.clear()
+
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)  # como una brújula: el este a la derecha
+        ax.set_facecolor("#242424")
+        ax.set_ylim(0, 90)
+        ax.set_yticks([30, 60, 90])
+        ax.set_yticklabels([])  # los anillos se explican en el subtítulo
+        ax.set_xticks([math.radians(grados) for grados in (0, 90, 180, 270)])
+        ax.set_xticklabels(["N", "E", "S", "O"])
+        ax.tick_params(colors="white")
+        ax.grid(color="#4a4a4a", linewidth=0.6)
+
+        hoy = datetime.now(solar.COLOMBIA_TZ).date()
+        dia_paso = None
+        if self.next_passage:
+            dia_paso = self.next_passage.astimezone(solar.COLOMBIA_TZ).date()
+
+        # El cenit es el centro exacto. Sin marcarlo, que la curva del día del
+        # paso pase justo por ahí —que es TODA la historia— no se ve: cerca del
+        # cenit el azimut se dispara y el trazo se vuelve una espiga finísima.
+        ax.plot([0], [0], marker="+", markersize=13, color="gray", zorder=2)
+
+        cima_hoy = self._plot_sun_track(hoy, "Hoy", "#5aa9e6")
+        if dia_paso and dia_paso != hoy:
+            cima_paso = self._plot_sun_track(dia_paso, "Día del paso", "#f5b942")
+            # Lo más alto que llega el sol ese día: encima del cenit, o casi.
+            ax.plot(
+                [cima_paso[0]], [cima_paso[1]],
+                marker="o", markersize=9, color="#f5b942", zorder=6,
+            )
+
+        # Aguja de la sombra al mediodía de hoy, del centro al borde.
+        mediodia = solar.solar_noon_utc(hoy, self.lon)
+        elevacion, azimut = solar.horizontal_position(mediodia, self.lat, self.lon)
+        azimut_sombra = (azimut + 180) % 360
+
+        ax.annotate(
+            "",
+            xy=(math.radians(azimut_sombra), 88),
+            xytext=(0, 0),
+            arrowprops=dict(arrowstyle="-|>", color="#e06c75", linewidth=2),
+        )
+        ax.plot(
+            [cima_hoy[0]], [cima_hoy[1]],
+            marker="o", markersize=10, color="#ffe27a", zorder=6,
+        )
+
+        ax.legend(
+            facecolor="#242424",
+            labelcolor="white",
+            loc="lower center",
+            bbox_to_anchor=(0.5, -0.22),
+            ncol=2,
+            fontsize=9,
+        )
+        self.compass_figure.tight_layout()
+        self.compass_canvas.draw()
+
+        self._update_compass_text(hoy, elevacion, azimut, azimut_sombra)
+
+    def _plot_sun_track(self, day, label, color):
+        """El camino del sol por el cielo ese día, de la salida a la puesta.
+
+        Se dibuja por tramos porque el sol se pone: unir la puesta con la
+        salida siguiente trazaría una raya recta cruzando el disco que no
+        corresponde a ningún recorrido real.
+
+        Devuelve (theta, radio) del punto más alto del día, para marcarlo.
+        """
+        tramos, actual = [], []
+        for minuto in range(0, 24 * 60, 4):
+            momento = datetime(
+                day.year, day.month, day.day, tzinfo=solar.COLOMBIA_TZ
+            ) + timedelta(minutes=minuto)
+            elevacion, azimut = solar.horizontal_position(momento, self.lat, self.lon)
+            if elevacion <= 0:
+                if actual:
+                    tramos.append(actual)
+                    actual = []
+                continue
+            actual.append((math.radians(azimut), 90 - elevacion))
+        if actual:
+            tramos.append(actual)
+
+        for indice, tramo in enumerate(tramos):
+            self.compass_ax.plot(
+                [t for t, _ in tramo],
+                [r for _, r in tramo],
+                color=color,
+                linewidth=2,
+                # Una sola entrada en la leyenda por día, no una por tramo.
+                label=label if indice == 0 else "_nolegend_",
+            )
+
+        return min((punto for tramo in tramos for punto in tramo), key=lambda p: p[1])
+
+    def _update_compass_text(self, hoy, elevacion, azimut, azimut_sombra):
+        if elevacion > 89.5:
+            self.compass_text.configure(
+                text=(
+                    "Hoy es el día.\n\n"
+                    "Al mediodía solar el sol queda tan cerca de la vertical que "
+                    "la sombra prácticamente desaparece, y por unos instantes no "
+                    "apunta a ninguna parte.\n\n"
+                    "Es el único momento del año en que una sombra no tiene dirección."
+                )
+            )
+            return
+
+        local = solar.solar_noon_utc(hoy, self.lon).astimezone(solar.COLOMBIA_TZ)
+        largo = solar.shadow_length(1.7, elevacion)
+
+        lineas = [
+            "Hoy, al mediodía solar (%s), el sol queda al %s: se pasa de largo "
+            "sin llegar al cenit por %.1f°." % (fechas.solo_hora(local), rumbo(azimut), 90 - elevacion),
+            "",
+            "Tu sombra apunta al %s y mide %.2f m si medís 1.70 m." % (rumbo(azimut_sombra), largo),
+        ]
+
+        if self.next_passage:
+            paso = self.next_passage.astimezone(solar.COLOMBIA_TZ)
+            siguiente = zenith.next_zenith_passage(
+                self.lat, self.lon, self.next_passage + timedelta(days=1)
+            )
+            lineas += [
+                "",
+                "El %s, el día del paso cenital, se dará vuelta: a partir de ahí "
+                "la sombra del mediodía apuntará al %s"
+                % (fechas.dia_mes_anio(paso), rumbo((azimut_sombra + 180) % 360)),
+            ]
+            if siguiente:
+                lineas[-1] += " hasta el %s." % fechas.dia_mes_anio(
+                    siguiente.astimezone(solar.COLOMBIA_TZ)
+                )
+            else:
+                lineas[-1] += "."
+
+        self.compass_text.configure(text="\n".join(lineas))
 
     def _abrir_simulador(self):
         if self.lat is None:

@@ -1,17 +1,52 @@
 name: Compilar escritorio
 
-# Se dispara al publicar una etiqueta (v1.0.0, v1.1.0...) y también a mano
-# desde la pestaña Actions, para poder probar sin publicar una versión.
+# Las pruebas corren en cada push y en cada pull request: un error de cálculo
+# hay que verlo al empujarlo, no meses después al publicar una versión.
+# Compilar y publicar sigue atado a las etiquetas y a las corridas a mano.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write # necesario para crear la Release
 
 jobs:
+  # Escritorio y móvil llevan la misma astronomía escrita dos veces, en Python
+  # y en JavaScript, y nada obliga a las dos copias a estar de acuerdo. Ya se
+  # separaron una vez y las dos apps mostraban días distintos para el mismo
+  # municipio. Esto lo comprueba en cada cambio.
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # El test de paridad extrae el motor solar de preview_movil.html y lo
+      # corre en Node contra el de Python.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+
+      # Sin -m: aquí sí se corren los barridos lentos, que es donde aparecen
+      # las latitudes raras que ningún municipio de Colombia visita.
+      - name: Pruebas
+        run: pytest -q
+
   compilar:
+    needs: pruebas
+    # En un push normal a main basta con las pruebas; compilar los binarios
+    # son varios minutos y solo hacen falta para publicar o para revisarlos
+    # a mano desde la pestaña Actions.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false # que un sistema roto no cancele el build del otro
       matrix:

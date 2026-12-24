@@ -26,6 +26,11 @@ def _hora12(dt):
     return f"{hora}:{dt.minute:02d} {sufijo}"
 
 
+def solo_hora(dt):
+    """'12:00 p. m.'"""
+    return _hora12(dt)
+
+
 def dia_mes_anio(dt):
     """'01 de abril de 2026'"""
     return f"{dt.day:02d} de {MESES[dt.month - 1]} de {dt.year}"

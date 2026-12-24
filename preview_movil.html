@@ -1158,8 +1158,15 @@
   var MESES_LARGO = ['enero','febrero','marzo','abril','mayo','junio','julio',
                      'agosto','septiembre','octubre','noviembre','diciembre'];
 
+  /*MOTOR*/
   /* =====================================================================
      MOTOR SOLAR — puerto directo de solar.py y zenith.py
+     ---------------------------------------------------------------------
+     Las marcas /*MOTOR* / y /*FINMOTOR* / delimitan el bloque para que
+     tests/paridad.py lo extraiga y lo corra en Node contra el motor de
+     Python. Si se mueven o se borran, el test de paridad falla en vez de
+     pasar en silencio. No meter nada aquí dentro que toque el DOM: este
+     bloque se ejecuta fuera del navegador.
      ---------------------------------------------------------------------
      Algoritmo NOAA / Meeus. Precisión típica: declinación ~0.01°,
      ecuación del tiempo ~pocos segundos.
@@ -1222,14 +1229,55 @@
     return posicionSolar(diaJuliano(mediodiaSolar(anio, mes, dia, lon))).decl;
   }
 
-  function elevacionSolar(ms, lat, lon) {
+  /* Posición del sol en el cielo: {elev, azim} en grados. El azimut se mide
+     desde el norte y en sentido horario, como una brújula: 0=N, 90=E, 180=S,
+     270=O. Puerto de solar.horizontal_position(). */
+  function posicionEnElCielo(ms, lat, lon) {
     var p = posicionSolar(diaJuliano(ms));
     var d = new Date(ms);
     var minutosUTC = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
     var horaSolar = minutosUTC + 4 * lon + p.eot;
+    // Ángulo horario: negativo antes del mediodía solar, positivo después.
     var angulo = (horaSolar / 4 - 180) * RAD;
-    return Math.asin(Math.sin(lat * RAD) * Math.sin(p.decl * RAD)
-         + Math.cos(lat * RAD) * Math.cos(p.decl * RAD) * Math.cos(angulo)) / RAD;
+
+    var elev = Math.asin(Math.sin(lat * RAD) * Math.sin(p.decl * RAD)
+             + Math.cos(lat * RAD) * Math.cos(p.decl * RAD) * Math.cos(angulo)) / RAD;
+
+    // atan2 y no acos: acos pierde el signo (no distingue este de oeste) y se
+    // vuelve inestable justo cuando el sol pasa cerca del cenit.
+    var azim = Math.atan2(
+      -Math.cos(p.decl * RAD) * Math.sin(angulo),
+      Math.sin(p.decl * RAD) * Math.cos(lat * RAD)
+        - Math.cos(p.decl * RAD) * Math.sin(lat * RAD) * Math.cos(angulo)
+    ) / RAD;
+
+    return { elev: elev, azim: (azim % 360 + 360) % 360 };
+  }
+
+  function elevacionSolar(ms, lat, lon) {
+    return posicionEnElCielo(ms, lat, lon).elev;
+  }
+
+  function azimutSolar(ms, lat, lon) {
+    return posicionEnElCielo(ms, lat, lon).azim;
+  }
+
+  /* Hacia dónde apunta la sombra: justo al contrario que el sol. Es el dato
+     que delata el paso cenital sin instrumentos — medio año la sombra del
+     mediodía apunta al sur y el otro medio al norte, y el día que se da
+     vuelta es el del paso. */
+  function azimutSombra(ms, lat, lon) {
+    return (azimutSolar(ms, lat, lon) + 180) % 360;
+  }
+
+  /* Los ocho rumbos de la rosa de los vientos, girando en el sentido de las
+     agujas del reloj desde el norte. Tiene que dar el mismo nombre que
+     solar.rumbo() en el escritorio, y hay una prueba que lo comprueba. */
+  var RUMBOS = ['norte', 'noreste', 'este', 'sureste',
+                'sur', 'suroeste', 'oeste', 'noroeste'];
+
+  function rumbo(azimut) {
+    return RUMBOS[Math.floor(((azimut % 360 + 360) % 360) / 45 + 0.5) % 8];
   }
 
   /* Pasos cenitales del año: los días en que la declinación solar al
@@ -1260,6 +1308,7 @@
     }
     return pasos;
   }
+  /*FINMOTOR*/
 
   /* ---- hora de Colombia, sin depender del reloj del teléfono ----------
      El celular puede estar en otra zona horaria (o el usuario de viaje).
@@ -1385,12 +1434,37 @@
     return { anio: c.anio, mes: c.mes, dia: c.dia };
   }
 
+  function msEn(dia, minutos) {
+    return Date.UTC(dia.anio, dia.mes, dia.dia) + minutos * 60000 - TZ_COL * 3600000;
+  }
+
   /* Elevación REAL del sol a esa hora local de Colombia, con el motor NOAA.
      Antes era `elevMax * sin(pi*t)`, una curva inventada que no correspondía
      ni a la latitud ni a la fecha. */
   function elevacionEn(dia, minutos) {
-    var ms = Date.UTC(dia.anio, dia.mes, dia.dia) + minutos * 60000 - TZ_COL * 3600000;
-    return elevacionSolar(ms, lugarActual.lat, lugarActual.lon);
+    return elevacionSolar(msEn(dia, minutos), lugarActual.lat, lugarActual.lon);
+  }
+
+  /* Hacia dónde cae la sombra, ya en coordenadas de la pantalla.
+
+     La escena está vista mirando al SUR: el sol sale por la izquierda (este) y
+     se pone por la derecha (oeste), que es como ya la dibujaba el simulador.
+     Con esa cámara, un rumbo de azimut A se reparte así:
+       - componente este  = sin(A)  -> hacia la IZQUIERDA de la pantalla
+       - componente norte = cos(A)  -> hacia el FONDO (arriba), achatado
+
+     ACHATE no es el valor geométricamente exacto: el suelo dibujado mide 54 px
+     de alto contra 320 de ancho, así que con la proyección real el vaivén
+     norte-sur —justo el que delata el paso cenital— quedaría de unos pocos
+     píxeles y no se vería. Se exagera a propósito.
+
+     Se devuelve el vector del terreno, [este, norte], sin achatar todavía: así
+     el mismo vector sirve para dibujar y para decir el rumbo en palabras. */
+  var ACHATE = 0.55;
+
+  function direccionSombraEn(dia, minutos) {
+    var a = azimutSombra(msEn(dia, minutos), lugarActual.lat, lugarActual.lon) * RAD;
+    return [Math.sin(a), Math.cos(a)];
   }
 
   function animarHacia(destino) {
@@ -1439,6 +1513,15 @@
         g.appendChild(l);
       });
     }
+  }
+
+  /* Cuánto hay que encoger un desplazamiento para que quepa en [minimo, maximo].
+     Devuelve 1 si ya cabe. No divide por cero: con desplazamiento 0 no entra en
+     ninguna rama, porque minimo es negativo y maximo positivo. */
+  function factorRecorte(desplazamiento, minimo, maximo) {
+    if (desplazamiento > maximo) return maximo / desplazamiento;
+    if (desplazamiento < minimo) return minimo / desplazamiento;
+    return 1;
   }
 
   function formatearLargo(metros) {
@@ -1495,15 +1578,46 @@
     var visible = elev > 0.6;
     var metros = visible ? ALTO_M / Math.tan(elev * Math.PI / 180) : null;
     var largoPx = Math.min(visible ? metros * PX_METRO : 9999, LARGO_MAX);
-    var dir = sunX <= 160 ? 1 : -1;   // el sol a la izquierda tira la sombra a la derecha
 
-    // Proyectamos la silueta contra el suelo: la altura se convierte en
-    // largo horizontal, y lo que queda de vertical se aplasta (perspectiva).
-    var aplaste = -0.16;   // negativo = la sombra cae hacia el frente, sobre el suelo
-    var sesgo = -dir * (largoPx / ALTO_PX);
+    /* La dirección se mezcla como vector y no como ángulo: entre hoy y el día
+       del paso el rumbo puede darse vuelta 180°, y promediar los grados haría
+       barrer la sombra por rumbos que el sol no tiene ese día. Mezclando las
+       componentes, la sombra se encoge y sale por el otro lado, que es lo que
+       de verdad ocurre. */
+    var dHoy = direccionSombraEn(diaHoy(), minutos);
+    var dCen = direccionSombraEn(diaCenital(), minutos);
+    var este = dHoy[0] + (dCen[0] - dHoy[0]) * mezcla;
+    var norte = dHoy[1] + (dCen[1] - dHoy[1]) * mezcla;
+
+    var ux = -este;            // el este cae a la izquierda de la pantalla
+    var uy = -ACHATE * norte;  // el norte, hacia el fondo
+    var azimutMezcla = (Math.atan2(este, norte) / RAD + 360) % 360;
+
+    // Inclinación de base: sin ella una sombra que cae al este o al oeste
+    // saldría perfectamente horizontal y parecería pegada a una pared en vez
+    // de tendida en el suelo.
+    var APLASTE_BASE = 0.16;
+    var baseY = SUELO_Y + APLASTE_BASE * ALTO_PX;
+
+    // Recorte para que la punta no se salga del suelo dibujado. Se escala el
+    // largo, no se corta la dirección: una sombra recortada sigue apuntando a
+    // donde apunta.
+    largoPx *= Math.min(
+      factorRecorte(largoPx * ux, 10 - 160, 310 - 160),
+      factorRecorte(largoPx * uy, 147 - baseY, 197 - baseY)
+    );
+
+    var puntaX = 160 + largoPx * ux;
+    var puntaY = baseY + largoPx * uy;
+
+    // Proyectamos la silueta contra el suelo: su altura (el eje y, de 0 en los
+    // pies a -ALTO_PX en la cabeza) se convierte en el desplazamiento de la
+    // sombra, y la cabeza acaba justo en la punta.
     var sombra = document.getElementById('shadow');
     sombra.setAttribute('transform',
-      'matrix(1,0,' + sesgo.toFixed(4) + ',' + aplaste + ',160,' + SUELO_Y + ')');
+      'matrix(1,0,' + (-largoPx * ux / ALTO_PX).toFixed(4) + ',' +
+      (-(APLASTE_BASE * ALTO_PX + largoPx * uy) / ALTO_PX).toFixed(4) +
+      ',160,' + SUELO_Y + ')');
 
     // sombra larga = más difusa y clara, como en la vida real
     var opacidad = visible ? Math.max(0.14, 0.5 - (largoPx / LARGO_MAX) * 0.3) : 0;
@@ -1512,8 +1626,15 @@
     // La medida, pegada a la punta de la sombra
     var tip = document.getElementById('tipLbl');
     if (visible && metros < 12) {
-      tip.setAttribute('x', Math.max(18, Math.min(302, 160 + dir * largoPx)).toFixed(1));
-      tip.setAttribute('y', 172);
+      tip.setAttribute('x', Math.max(18, Math.min(302, puntaX)).toFixed(1));
+      /* Debajo de la punta, con dos excepciones: si la punta ya está muy
+         abajo la etiqueta se saldría del dibujo y va encima; y si la sombra
+         apunta hacia el fondo, la punta cae detrás de la persona y la
+         etiqueta se montaría sobre las piernas, así que baja al suelo libre. */
+      tip.setAttribute('y', (
+        puntaY < SUELO_Y + 4 ? SUELO_Y + 22 :
+        puntaY > 186 ? puntaY - 7 : puntaY + 11
+      ).toFixed(1));
       tip.textContent = formatearLargo(metros);
     } else {
       tip.textContent = '';
@@ -1537,12 +1658,15 @@
     } else if (elev > 89.4) {
       nota.innerHTML = '<strong>Tu sombra desapareció.</strong> El sol está justo encima de tu cabeza: es el paso cenital.';
     } else if (Math.abs(elev - 45) < 0.6) {
-      nota.innerHTML = 'El sol está a <strong>45°</strong>: tu sombra mide exactamente lo que mides tú.';
+      nota.innerHTML = 'El sol está a <strong>45°</strong>: tu sombra mide exactamente lo que ' +
+                       'mides tú, y apunta al <strong>' + rumbo(azimutMezcla) + '</strong>.';
     } else if (razon < 0.1) {
-      nota.innerHTML = 'Tu sombra es apenas <strong>' + Math.round(razon * 100) + '%</strong> de tu altura. Falta poquito.';
+      nota.innerHTML = 'Tu sombra es apenas <strong>' + Math.round(razon * 100) +
+                       '%</strong> de tu altura. Falta poquito.';
     } else {
       nota.innerHTML = 'Tu sombra mide <strong>' + razon.toFixed(1).replace('.', ',') +
-                       ' veces</strong> tu altura.';
+                       ' veces</strong> tu altura y apunta al <strong>' +
+                       rumbo(azimutMezcla) + '</strong>.';
     }
   }
 
