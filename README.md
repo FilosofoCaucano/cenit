@@ -39,8 +39,8 @@ prefieres instalarla:
 
 <img src="docs/android.webp" width="250" align="right" alt="La app en un celular Android">
 
-La app de Android te avisa la noche anterior y 45 minutos antes. En la página, el botón **Guardar la fecha** descarga
-los dos días para tu calendario, con los mismos avisos.
+La app de Android te avisa la noche anterior y el mismo día. En la página, el botón **Guardar la fecha** descarga los
+dos días para tu calendario, también con avisos.
 
 El programa de escritorio agrega las gráficas del día completo, la brújula del cielo, un globo en 3D y la opción de
 escribir otras coordenadas:

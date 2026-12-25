@@ -198,6 +198,7 @@
   }
 
   function aplicar(l, seguir) {
+    var otro = !!lugar && lugar !== l;
     lugar = l;
     var ahora = Date.now();
     hoy0 = fecha(ahora).cero;
@@ -227,7 +228,9 @@
     armarGlobo();
     irGlobo(modoGlobo);
     if (seguir) mostrarDia(modo, 0); else pintarPlaza();
-    if (avisoActivo) programarAviso(true);     // el aviso es de un lugar concreto
+    // Los avisos viejos solo se quitan al cambiar de lugar: uno que Android
+    // todavía no ha entregado se perdería.
+    if (avisoActivo) (otro ? quitarAvisos() : Promise.resolve()).then(function () { programarAviso(true); });
   }
 
   /* -------------------------------------------------- la curva del año -- */
@@ -376,11 +379,12 @@
   }
 
   /* ------------------------------------------------ que no se te pase --
-     En la app: notificaciones del teléfono, la víspera y 45 minutos antes,
-     con alarma inexacta (no hace falta pedir el permiso de alarma exacta).
-     En la web: un evento de calendario con los mismos dos avisos. */
+     En la web: un evento de calendario por cada fecha, con dos avisos.
+     En la app: notificaciones para las próximas cuatro fechas, que son dos
+     años, así nadie tiene que volver a abrirla. Las alarmas son inexactas (las
+     exactas piden un permiso especial) y Android puede entregarlas hasta una
+     hora tarde. Por eso la del mismo día sale dos horas antes. */
 
-  var AVISOS = [4101, 4102];
   var avisoActivo = ES_APP && leer('aviso') === '1';
 
   function notificaciones() { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; }
@@ -392,15 +396,26 @@
   }
 
   function programarAviso(callado) {
-    var ln = notificaciones(), p = pasos[0], ahora = Date.now(), lista = [];
+    var ln = notificaciones(), ahora = Date.now(), lista = [];
     if (!ln) return Promise.resolve(false);
-    var h = horaTxt(fecha(p).minutos);
-    if (vispera(p) > ahora) lista.push({ id: AVISOS[0], title: 'Mañana desaparece tu sombra', body: 'En ' + lugar.n + ', a las ' + h + '. El sol queda justo encima.', schedule: { at: new Date(vispera(p)) } });
-    if (p - 45 * 60000 > ahora) lista.push({ id: AVISOS[1], title: 'Falta menos de una hora', body: 'A las ' + h + ' en ' + lugar.n + ' tu sombra se mete debajo de tus pies. Sal a verla.', schedule: { at: new Date(p - 45 * 60000) } });
-    return ln.cancel({ notifications: AVISOS.map(function (id) { return { id: id }; }) }).catch(function () {})
-      .then(function () { return lista.length ? ln.schedule({ notifications: lista }) : null; })
-      .then(function () { if (!callado) recado('Listo: te avisamos la noche anterior y 45 minutos antes.'); return true; })
+    pasosDesde(lugar, ahora, 4).forEach(function (p) {
+      var f = fecha(p), h = horaTxt(f.minutos), id = f.anio * 1000 + f.mes * 10;     // el mismo cada vez: al reprogramar se reemplaza
+      [[vispera(p), 'Mañana desaparece tu sombra', 'En ' + lugar.n + ', a las ' + h + '. El sol queda justo encima.'],
+        [p - 2 * 3600000, 'Hoy desaparece tu sombra', 'A las ' + h + ' en ' + lugar.n + '. Sal unos minutos antes y mírala.']].forEach(function (a, i) {
+        if (a[0] > ahora) lista.push({ id: id + i, title: a[1], body: a[2], schedule: { at: new Date(a[0]) } });
+      });
+    });
+    return ln.schedule({ notifications: lista })
+      .then(function () { if (!callado) recado('Listo: te avisamos la noche anterior y el mismo día.'); return true; })
       .catch(function () { if (!callado) recado('No se pudo programar el aviso. Intenta otra vez.'); return false; });
+  }
+
+  function quitarAvisos() {
+    var ln = notificaciones();
+    if (!ln) return Promise.resolve();
+    return ln.getPending().then(function (r) {
+      if (r.notifications.length) return ln.cancel({ notifications: r.notifications.map(function (n) { return { id: n.id }; }) });
+    }).catch(function () {});
   }
 
   function alternarAviso() {
@@ -408,7 +423,7 @@
     if (!ES_APP || !ln) return guardarCalendario();
     var cambiar = function (v) { avisoActivo = v; guardar('aviso', v ? '1' : '0'); pintarBoton(); };
     if (avisoActivo) {
-      ln.cancel({ notifications: AVISOS.map(function (id) { return { id: id }; }) }).catch(function () {}).then(function () { cambiar(false); recado('Aviso quitado.'); });
+      quitarAvisos().then(function () { cambiar(false); recado('Aviso quitado.'); });
       return;
     }
     ln.requestPermissions().then(function (r) {

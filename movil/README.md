@@ -48,5 +48,6 @@ Con el celular conectado, `chrome://inspect` en el computador abre las herramien
 
 ## Avisos
 
-Son dos por cada paso cenital: la víspera a las 7:00 p. m. y 45 minutos antes. Usan alarmas inexactas, que no piden
-permisos especiales y para esto alcanzan.
+Son dos por cada paso cenital, la víspera a las 7:00 p. m. y dos horas antes, y quedan programados para las próximas
+cuatro fechas. Usan alarmas inexactas, que no piden permisos especiales. Android puede entregarlas hasta una hora
+tarde, y por eso el aviso del mismo día sale con dos horas de anticipación.

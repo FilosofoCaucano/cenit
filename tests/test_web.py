@@ -134,6 +134,49 @@ def test_el_archivo_de_calendario_trae_los_dos_dias(pagina):
     assert all(len(r.encode()) <= 75 for r in ics.split("\r\n")) and "\n" not in ics.replace("\r\n", "")
 
 
+# Lo que la app de Android le pone a la página, con las notificaciones de mentira
+COMO_APP = """
+window.puestos = JSON.parse(sessionStorage.puestos || '{}'); window.quitados = [];
+const guardar = () => { sessionStorage.puestos = JSON.stringify(puestos); };
+window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalNotifications: {
+  requestPermissions: async () => ({ display: 'granted' }),
+  getPending: async () => ({ notifications: Object.keys(puestos).map(id => ({ id: +id })) }),
+  schedule: async o => { o.notifications.forEach(n => { puestos[n.id] = { texto: n.title + ' ' + n.body, hora: +n.schedule.at }; }); guardar(); },
+  cancel: async o => { o.notifications.forEach(n => { delete puestos[n.id]; quitados.push(n.id); }); guardar(); },
+} } };
+"""
+
+
+def test_los_avisos_de_la_app(pagina):
+    """Dos por fecha, para dos años, y siempre con las fechas del lugar elegido."""
+    puestos = "Object.values(puestos).sort((a, b) => a.hora - b.hora)"
+    pagina.add_init_script(COMO_APP)
+    pagina.reload()
+    pagina.tap("#aviso")
+    pagina.wait_for_function("Object.keys(puestos).length === 8")
+    antes = pagina.evaluate(
+        puestos + ".map(a => (Cenit.pasosDesde(Cenit.porId('cali'), a.hora, 1)[0] - a.hora) / 3600000)"
+    )
+    assert all(12 < h < 18 for h in antes[0::2]) and antes[1::2] == pytest.approx([2, 2, 2, 2])
+    assert "Cali" in pagina.evaluate(puestos + "[0].texto")
+
+    # Al volver a abrirla no se quita nada: un aviso que va tarde se perdería
+    pagina.reload()
+    pagina.wait_for_timeout(200)
+    assert pagina.evaluate("quitados.length") == 0
+    assert pagina.evaluate("Object.keys(puestos).length") == 8
+
+    # Al cambiar de lugar se reemplazan todos
+    pagina.tap("#lugar")
+    pagina.fill("#buscar", "leticia")
+    pagina.tap("#lista button")
+    pagina.wait_for_function("quitados.length === 8 && Object.keys(puestos).length === 8")
+    assert pagina.evaluate(puestos + ".every(a => a.texto.includes('Leticia'))")
+
+    pagina.tap("#aviso")
+    pagina.wait_for_function("Object.keys(puestos).length === 0")
+
+
 def test_el_globo_del_escritorio_abre_sin_internet(navegador, tmp_path):
     archivo = tmp_path / "globo.html"
     archivo.write_text(mapsim.pagina(3.43, -76.52, "Cali, Valle del Cauca"), encoding="utf-8")
