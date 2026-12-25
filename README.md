@@ -37,7 +37,7 @@ prefieres instalarla:
 - **Linux** necesita permiso de ejecución: `chmod +x Cenit-linux-x64 && ./Cenit-linux-x64`
 - **Mac** no tiene programa propio. Usa la página o el código fuente.
 
-<img src="docs/android.jpg" width="250" align="right" alt="La app en un celular Android">
+<img src="docs/android.webp" width="250" align="right" alt="La app en un celular Android">
 
 La app de Android te avisa la noche anterior y 45 minutos antes. En la página, el botón **Guardar la fecha** descarga
 los dos días para tu calendario, con los mismos avisos.

@@ -100,14 +100,14 @@
       g.y = H - 0.42 * 3.3 * g.u - 26;
       g.cenit = b.y2 + 38;
       g.rx = Math.min((W - x0) / 2 - 30, 430);
-      g.piso = H; g.x0 = x0 + 30;
+      g.piso = H; g.x0 = x0 + 30; g.texto = Infinity;
     } else {                          // la plaza va entre el texto y la tarjeta
       g.u = Math.max(40, Math.min(66, W / 7.4));
       g.x = W / 2;
       g.y = t.y1 - 0.42 * 3.3 * g.u - 4;
       g.cenit = r.y2 + 46;
       g.rx = Math.min(W / 2 - 24, 300);
-      g.piso = t.y1; g.x0 = 20;
+      g.piso = t.y1; g.x0 = W / 2; g.texto = r.y2;
     }
     Escena.armar($('escena'), g);
     if (lugar) pintarPlaza();

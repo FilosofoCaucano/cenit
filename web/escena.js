@@ -261,7 +261,8 @@ var Escena = (function () {
     for (var n = 0; x < m.W + 20; n++) { var c = FILA[n % FILA.length]; casa(tierra, x, m.base + 2, s, c); x += (c.a + 7) * s; }
     iglesia(tierra, xi, m.base + 3, s * 1.02);
     (m.W < 620 ? [[146, 158]] : [[-196, 176], [-300, 205], [392, 190], [560, 210]]).forEach(function (p) {
-      if (m.x + p[0] * s > m.x0) palma(tierra, m.x + p[0] * s, m.base + 6, s, p[1] * s);   // ninguna detrás del texto
+      var x = m.x + p[0] * s, copa = m.base - (p[1] + 40) * s;
+      if (x > m.x0 || copa > m.texto) palma(tierra, x, m.base + 6, s, p[1] * s);           // ninguna detrás del texto
     });
     piso(tierra);
     // El atardecer se pinta encima de la tierra con el mismo filo de la cordillera.

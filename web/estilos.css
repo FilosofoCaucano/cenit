@@ -94,7 +94,7 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius
 .extremos { display: flex; justify-content: space-between; gap: 8px; font-size: 14.5px; color: var(--suave); }
 
 .lecturas { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 10px; text-align: center; }
-.lecturas > div { display: flex; flex-direction: column-reverse; padding: 0 4px; }
+.lecturas > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0 4px; }
 .lecturas > div + div { border-left: 1px solid var(--linea); }
 .lecturas dt { font-size: 14px; color: var(--suave); }
 .lecturas dd { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
