@@ -1,14 +1,14 @@
 """Colores, letras y rutas de la app de escritorio.
 
 Los colores son los mismos de la página (web/estilos.css), para que las dos se
-reconozcan como el mismo programa.
+reconozcan como el mismo programa. customtkinter se importa dentro de las
+funciones porque el globo también usa estos colores y no necesita una ventana.
 """
 
 import ctypes
 import os
 import sys
 
-import customtkinter as ctk
 from PIL import Image, ImageDraw
 
 FONDO = "#f4efe2"
@@ -36,16 +36,22 @@ def recurso(nombre):
 
 
 def cargar_letras():
+    from customtkinter import FontManager
+
     for archivo in ("Rubik-ExtraBold.ttf", "Atkinson-Regular.ttf", "Atkinson-Bold.ttf"):
-        ctk.FontManager.load_font(recurso(archivo))
+        FontManager.load_font(recurso(archivo))
 
 
 def titulo(tam):
-    return ctk.CTkFont(family=TITULO, size=tam)
+    from customtkinter import CTkFont
+
+    return CTkFont(family=TITULO, size=tam)
 
 
 def texto(tam, negrita=False):
-    return ctk.CTkFont(family=TEXTO, size=tam, weight="bold" if negrita else "normal")
+    from customtkinter import CTkFont
+
+    return CTkFont(family=TEXTO, size=tam, weight="bold" if negrita else "normal")
 
 
 def esquinas(imagen, radio):

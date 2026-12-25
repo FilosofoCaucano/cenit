@@ -16,6 +16,7 @@ import threading
 import pytest
 
 import lugares
+import mapsim
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(RAIZ, "web")
@@ -131,3 +132,16 @@ def test_el_archivo_de_calendario_trae_los_dos_dias(pagina):
     assert "DTSTART:20270329T171" in ics and "DTSTART:20270914T170" in ics
     assert "TRIGGER;VALUE=DATE-TIME:20270329T000000Z" in ics        # 7 p. m. del día anterior en Colombia
     assert all(len(r.encode()) <= 75 for r in ics.split("\r\n")) and "\n" not in ics.replace("\r\n", "")
+
+
+def test_el_globo_del_escritorio_abre_sin_internet(navegador, tmp_path):
+    archivo = tmp_path / "globo.html"
+    archivo.write_text(mapsim.pagina(3.43, -76.52, "Cali, Valle del Cauca"), encoding="utf-8")
+    contexto = navegador.new_context(offline=True)
+    p, pedidos = contexto.new_page(), []
+    p.on("request", lambda r: pedidos.append(r.url) if r.url.startswith("http") else None)
+    p.goto(archivo.as_uri())
+    p.wait_for_selector(".geo .land path", state="attached")
+    assert len(p.get_attribute(".geo .land path", "d")) > 5000      # los continentes, no un mapa vacío
+    assert pedidos == []
+    contexto.close()

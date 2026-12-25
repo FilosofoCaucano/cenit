@@ -113,7 +113,7 @@ class CenitApp(ctk.CTk):
 
         # Va de primero para que nunca se quede sin sitio en una ventana baja
         ctk.CTkButton(
-            lado, text="Ver el globo en 3D", command=self._abrir_simulador, height=44, corner_radius=12,
+            lado, text="Ver el globo en 3D", command=self._abrir_globo, height=44, corner_radius=12,
             font=tema.texto(16, True), fg_color="#22388f", hover_color="#2c49ad", text_color=tema.CREMA,
         ).pack(side="bottom", padx=24, pady=(8, 22), fill="x")
 
@@ -549,14 +549,14 @@ class CenitApp(ctk.CTk):
             texto += "."
         self.compass_text.configure(text=texto)
 
-    def _abrir_simulador(self):
+    def _abrir_globo(self):
         if self.lat is None:
             return
         self.error_label.configure(text="")
         try:
-            mapsim.open_globe_simulator(self.lat, self.lon, self.location_name, self.next_passage)
+            mapsim.abrir_globo(self.lat, self.lon, self.location_name)
         except Exception as exc:
-            self.error_label.configure(text=f"No se pudo abrir el simulador: {exc}")
+            self.error_label.configure(text=f"No se pudo abrir el globo: {exc}")
 
     def _start_countdown(self):
         if self.countdown_job is not None:
@@ -605,7 +605,7 @@ def revisar(app):
         app.depto_menu.set(departamento)
         app._on_depto_change(departamento)
         app.update()
-    mapsim.build_globe_figure(app.lat, app.lon, app.location_name, app.next_passage).to_html()
+    mapsim.pagina(app.lat, app.lon, app.location_name)
     app.destroy()
 
 
