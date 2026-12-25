@@ -1,50 +1,21 @@
-"""Corre el motor solar del móvil (JavaScript) desde Python, con Node.
+"""Corre el motor solar de la web y del celular (JavaScript) desde Python, con Node.
 
-El motor vive dentro de preview_movil.html porque ese archivo es la única
-fuente de verdad de la app: si el JS se copiara a un .js aparte para poder
-testearlo, habría dos copias y el test estaría validando la copia muerta.
-
-En vez de eso se extrae en caliente el bloque delimitado por /*MOTOR*/ y
-/*FINMOTOR*/, se le pega un envoltorio y se ejecuta en Node. Lo que se prueba
-es exactamente el código que se le instala al usuario.
+Se carga web/motor.js tal cual, el mismo archivo que abre el navegador y que va
+dentro de la app: lo que se prueba es lo que recibe el usuario, no una copia.
 """
 
 import json
 import os
-import re
 import subprocess
 import tempfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HTML = os.path.join(RAIZ, "preview_movil.html")
-
-_INICIO = "/*MOTOR*/"
-_FIN = "/*FINMOTOR*/"
+MOTOR = os.path.join(RAIZ, "web", "motor.js")
 
 
 def fuente_motor():
-    """El bloque de JavaScript del motor solar, tal cual está en el HTML."""
-    with open(HTML, encoding="utf-8-sig") as f:
-        html = f.read()
-
-    # Si alguien borra o duplica las marcas, mejor un error ruidoso que un
-    # test que se queda probando medio motor y pasa igual.
-    if html.count(_INICIO) != 1 or html.count(_FIN) != 1:
-        raise RuntimeError(
-            "esperaba exactamente una marca %s y una %s en preview_movil.html "
-            "(encontré %d y %d)"
-            % (_INICIO, _FIN, html.count(_INICIO), html.count(_FIN))
-        )
-
-    bloque = html.split(_INICIO, 1)[1].split(_FIN, 1)[0]
-
-    # Comprobación de contenido: que las marcas no hayan quedado abrazando
-    # un bloque vacío o el trozo equivocado del archivo.
-    for funcion in ("posicionSolar", "mediodiaSolar", "elevacionSolar", "pasosCenitales"):
-        if not re.search(r"function\s+%s\s*\(" % funcion, bloque):
-            raise RuntimeError("el bloque del motor no contiene %s()" % funcion)
-
-    return bloque
+    with open(MOTOR, encoding="utf-8") as f:
+        return f.read()
 
 
 def correr(cuerpo, entrada=None):
@@ -75,8 +46,8 @@ def correr(cuerpo, entrada=None):
         except FileNotFoundError:
             raise RuntimeError(
                 "no encuentro Node. El test de paridad compara el motor de Python "
-                "contra el de JavaScript y sin Node no puede correr: instalá Node "
-                "(https://nodejs.org) o corré pytest con -k 'not paridad'."
+                "contra el de JavaScript y sin Node no puede correr: instala Node "
+                "(https://nodejs.org) o corre pytest con -k 'not paridad'."
             )
     finally:
         os.unlink(tmp.name)

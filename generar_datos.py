@@ -138,7 +138,7 @@ with io.open(os.path.join(RAIZ, "lugares.py"), "w", encoding="utf-8") as fh:
             fh.write(f'        ("{x["n"]}", {x["lat"]}, {x["lon"]}),\n')
         fh.write("    ],\n")
     fh.write("}\n\n")
-    fh.write('PERSONALIZADO = "Coordenadas personalizadas..."\n\n')
+    fh.write('PERSONALIZADO = "Otras coordenadas..."\n\n')
     fh.write("NOMBRES_DEPARTAMENTOS = sorted(DEPARTAMENTOS) + [PERSONALIZADO]\n\n\n")
 
     fh.write("def municipios(departamento):\n")

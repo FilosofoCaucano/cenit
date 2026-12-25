@@ -1,7 +1,7 @@
 """Que el escritorio y el móvil digan siempre lo mismo.
 
 La misma astronomía está escrita dos veces: en Python (solar.py, zenith.py) y
-en JavaScript dentro de preview_movil.html. Son dos implementaciones que nadie
+en JavaScript (web/motor.js). Son dos implementaciones que nadie
 obliga a estar de acuerdo, y ya se separaron una vez —San Martín, Meta, 2035—
 por algo tan pequeño como que round() redondea distinto en cada lenguaje. El
 usuario que consultaba la fecha en el PC y en el celular veía días diferentes.
@@ -11,8 +11,8 @@ tolerancias son deliberadamente severas: medidas, las dos implementaciones
 coinciden hasta el último bit del punto flotante (~1e-15), así que cualquier
 holgura mayor que eso solo serviría para dejar pasar una divergencia real.
 
-El JavaScript se extrae en vivo del HTML (ver motor_js.py), no de una copia,
-así que lo que se valida es el código que se instala en el teléfono.
+Se corre el mismo web/motor.js que abre el navegador y que va dentro de la app
+(ver motor_js.py), así que lo que se valida es lo que recibe el usuario.
 
 Se comprobó que estas pruebas fallan de verdad introduciendo a mano, una por
 una, tres divergencias en el motor de JavaScript: alterar un coeficiente de la

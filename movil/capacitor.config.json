@@ -1,18 +1,21 @@
 {
   "appId": "co.cenit.diasinsombra",
   "appName": "Cenit",
-  "webDir": "www",
+  "webDir": "../web",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto",
+    "backgroundColor": "#1039BD"
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_cenit",
-      "iconColor": "#EA8600"
+      "iconColor": "#E2B23C"
     },
     "StatusBar": {
       "overlaysWebView": false,
-      "style": "DEFAULT"
+      "style": "DARK",
+      "backgroundColor": "#1039BD"
     }
   }
 }
