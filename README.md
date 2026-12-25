@@ -6,6 +6,8 @@
 
 > **English:** Cenit finds the two dates each year when the sun passes directly overhead at solar noon, for any Colombian municipality. The desktop app (Python, CustomTkinter and Matplotlib) has downloads for Windows and Linux. The Android app has no release yet.
 
+![Aplicación de escritorio: cuenta regresiva para el próximo paso cenital en Bogotá](docs/escritorio.jpg)
+
 Calcula, para cualquier ubicación de Colombia, las dos fechas del año en que el
 sol pasa exactamente por el cenit al mediodía solar: el momento en que los
 objetos verticales no proyectan sombra.
@@ -67,6 +69,8 @@ Apple, y notarizar exige una suscripción anual de pago al programa de
 desarrolladores. En Mac se puede usar igual desde el código fuente.
 
 ### 📱 Android
+
+<img src="docs/android.jpg" width="240" alt="Pantalla de la app Android: faltan 97 días para el paso cenital en Bogotá">
 
 En camino.
 
