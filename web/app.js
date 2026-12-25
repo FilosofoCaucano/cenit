@@ -400,7 +400,7 @@
     if (!ln) return Promise.resolve(false);
     pasosDesde(lugar, ahora, 4).forEach(function (p) {
       var f = fecha(p), h = horaTxt(f.minutos), id = f.anio * 1000 + f.mes * 10;     // el mismo cada vez: al reprogramar se reemplaza
-      [[vispera(p), 'Mañana desaparece tu sombra', 'En ' + lugar.n + ', a las ' + h + '. El sol queda justo encima.'],
+      [[vispera(p), 'Mañana desaparece tu sombra', 'A las ' + h + ' en ' + lugar.n + ', el sol queda justo encima.'],
         [p - 2 * 3600000, 'Hoy desaparece tu sombra', 'A las ' + h + ' en ' + lugar.n + '. Sal unos minutos antes y mírala.']].forEach(function (a, i) {
         if (a[0] > ahora) lista.push({ id: id + i, title: a[1], body: a[2], schedule: { at: new Date(a[0]) } });
       });
@@ -462,7 +462,7 @@
   function enlace() { return location.origin === 'null' || location.protocol === 'file:' ? 'https://filosofocaucano.github.io/cenit/#' + lugar.id : location.origin + location.pathname + '#' + lugar.id; }
   function compartir() {
     var f = fecha(pasos[0]);
-    var t = 'En ' + lugar.n + ' tu sombra desaparece el ' + larga(pasos[0]) + ' a las ' + horaTxt(f.minutos) + '.';
+    var t = 'En ' + lugar.n + ' tu sombra desaparece el ' + larga(pasos[0]) + ' a las ' + horaTxt(f.minutos);     // ya termina en punto: «p. m.»
     if (navigator.share) return navigator.share({ title: 'Cenit', text: t, url: enlace() }).catch(function () {});
     if (navigator.clipboard) return navigator.clipboard.writeText(t + ' ' + enlace()).then(function () { recado('Enlace copiado.'); }, function () { recado(enlace()); });
     recado(enlace());

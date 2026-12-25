@@ -159,6 +159,7 @@ def test_los_avisos_de_la_app(pagina):
     )
     assert all(12 < h < 18 for h in antes[0::2]) and antes[1::2] == pytest.approx([2, 2, 2, 2])
     assert "Cali" in pagina.evaluate(puestos + "[0].texto")
+    assert pagina.evaluate(puestos + ".every(a => !a.texto.includes('..'))")     # «12:00 p. m..»
 
     # Al volver a abrirla no se quita nada: un aviso que va tarde se perdería
     pagina.reload()
