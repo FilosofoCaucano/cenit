@@ -1,7 +1,7 @@
 /* Para que la página abra sin señal. Primero pide la versión nueva; si la red
    no contesta en tres segundos, usa la guardada. */
-var CAJA = 'cenit-1';
-var TODO = ['./', 'estilos.css', 'motor.js', 'lugares.js', 'mapa.js', 'escena.js', 'app.js', 'manifest.webmanifest', 'icono.svg', 'icono-192.png',
+var CAJA = 'cenit-2';
+var TODO = ['./', 'estilos.css', 'idiomas.js', 'motor.js', 'lugares.js', 'mapa.js', 'escena.js', 'app.js', 'manifest.webmanifest', 'icono.svg', 'icono-192.png',
   'fuentes/rubik-800.woff2', 'fuentes/atkinson-hyperlegible-next-latin-400-normal.woff2', 'fuentes/atkinson-hyperlegible-next-latin-700-normal.woff2'];
 
 self.addEventListener('install', function (e) {

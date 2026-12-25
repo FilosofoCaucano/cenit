@@ -28,7 +28,7 @@ Un APK sin firma no se instala. Se firma con `zipalign` y `apksigner`, que viene
 ```bash
 zipalign -p 4 Cenit-android-sin-firmar.apk alineado.apk
 apksigner sign --ks TU-LLAVE.jks --out Cenit-android.apk alineado.apk
-gh release upload v1.1.0 Cenit-android.apk
+gh release upload v1.2.0 Cenit-android.apk
 ```
 
 Guarda la llave fuera del repositorio y con respaldo. Android solo acepta una actualización firmada con la misma

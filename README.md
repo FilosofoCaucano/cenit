@@ -6,7 +6,9 @@
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Descargas](https://img.shields.io/github/downloads/FilosofoCaucano/cenit/total.svg)](https://github.com/FilosofoCaucano/cenit/releases)
 
-> **English:** Twice a year, at solar noon, the sun passes exactly overhead in every Colombian town and vertical objects cast no shadow. Cenit gives the date and time for 280 municipalities, as a web page, an Android app and a desktop program for Windows and Linux. All of them compute the position of the sun on the device, with no server.
+> **English:** Twice a year, at solar noon, the sun passes exactly overhead in every Colombian town and vertical objects cast no shadow. Cenit gives the date and time for 280 municipalities, as a web page, an Android app and a desktop program for Windows and Linux. All of them compute the position of the sun on the device, with no server, and speak Spanish, English and Portuguese. **[Open the page in English](https://filosofocaucano.github.io/cenit/?lang=en)**.
+>
+> **Português:** duas vezes por ano, ao meio-dia solar, o sol passa bem em cima de cada município da Colômbia e nada tem sombra. O Cenit dá a data e a hora em 280 municípios, em página web, aplicativo de Android e programa para Windows e Linux. **[Abrir a página em português](https://filosofocaucano.github.io/cenit/?lang=pt)**.
 
 **[Abrir la página](https://filosofocaucano.github.io/cenit/)** · [La historia del proyecto](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)
 
@@ -60,6 +62,7 @@ mediodías, gana el día en que el sol pasa más cerca del cenit.
 | `solar.py`, `zenith.py` | El motor en Python, para el escritorio |
 | `web/motor.js` | El mismo motor en JavaScript, para la página y la app |
 | `lugares.py`, `web/lugares.js` | Los 280 municipios con sus coordenadas |
+| `web/idiomas.js`, `idiomas.py` | Los textos en inglés y portugués, para la página y para el escritorio |
 | `web/escena.js` | La plaza: proyecta la sombra con la posición real del sol |
 | `main.py`, `tema.py`, `mapsim.py` | El programa de escritorio y su globo |
 | `movil/` | El proyecto de Android, que empaqueta `web/` con Capacitor |
@@ -98,8 +101,8 @@ pytest -m "not lento"   # sin los barridos de 25 años
 |---|---|
 | `tests/test_motor_solar.py` | El motor contra la astronomía: solsticios, equinoccios, ecuación del tiempo, y que a la hora anunciada el sol sí esté en el cenit |
 | `tests/test_paridad.py` | Que Python y JavaScript den el mismo resultado en los 280 municipios y en toda la franja tropical durante 25 años |
-| `tests/test_web.py` | La página en un navegador: los 280 dibujos en tres anchos, la búsqueda, el botón de volver y el archivo de calendario |
-| `tests/test_fechas.py` | Las fechas en español |
+| `tests/test_web.py` | La página en un navegador: los 280 dibujos en tres anchos, la búsqueda, el botón de volver, los tres idiomas y el archivo de calendario |
+| `tests/test_fechas.py`, `tests/test_idiomas.py` | Las fechas en cada idioma, y que al programa no le falte ningún texto en inglés ni en portugués |
 
 ## Publicar una versión
 
@@ -107,8 +110,8 @@ Cada cambio en `web/` que llega a `main` se publica solo en la página. Los prog
 se prueban y se publican al subir una etiqueta:
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 El APK sale sin firmar, porque la llave no está en GitHub. Se firma aparte y se agrega a la misma versión.

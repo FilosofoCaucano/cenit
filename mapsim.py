@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import fechas
 import solar
 import tema
+from idiomas import t
 
 TROPICO = 23.437
 LETRA = '"Atkinson Hyperlegible Next", "Segoe UI", sans-serif'
@@ -38,7 +39,7 @@ def _punto_subsolar(utc):
 
 def _sol(latitud, longitud):
     return go.Scattergeo(
-        lon=[longitud], lat=[latitud], mode="markers", name="El sol al mediodía", hoverinfo="name",
+        lon=[longitud], lat=[latitud], mode="markers", name=t("El sol al mediodía"), hoverinfo="name",
         marker=dict(size=24, color=tema.SOL, line=dict(width=3, color=tema.CREMA)),
     )
 
@@ -61,9 +62,9 @@ def armar_globo(lat, lon, nombre):
 
     fig = go.Figure(
         data=[
-            _paralelo(0, "Ecuador", "solid"),
-            _paralelo(TROPICO, "Trópico de Cáncer", "dot"),
-            _paralelo(-TROPICO, "Trópico de Capricornio", "dot"),
+            _paralelo(0, t("Ecuador"), "solid"),
+            _paralelo(TROPICO, t("Trópico de Cáncer"), "dot"),
+            _paralelo(-TROPICO, t("Trópico de Capricornio"), "dot"),
             go.Scattergeo(
                 lon=[lon], lat=[lat], mode="markers+text", text=[f"<b>{nombre}</b>"], textposition="middle right",
                 marker=dict(size=11, color=tema.TEJA, line=dict(width=2, color=tema.CREMA)), name=nombre, hoverinfo="name",
@@ -83,8 +84,8 @@ def armar_globo(lat, lon, nombre):
     )
     fig.update_layout(
         title=dict(
-            text="<b>El sol del mediodía a lo largo del año</b><br>"
-            f"<span style='font-size:17px'>Los días que pasa justo encima de {nombre}, nada tiene sombra</span>",
+            text=f"<b>{t('El sol del mediodía a lo largo del año')}</b><br>"
+            f"<span style='font-size:17px'>{t('Los días que pasa justo encima de {nombre}, nada tiene sombra', nombre=nombre)}</span>",
             x=0.5, y=0.955, xanchor="center", font=dict(size=26),
         ),
         paper_bgcolor=tema.NOCHE,
@@ -95,7 +96,7 @@ def armar_globo(lat, lon, nombre):
             type="buttons", showactive=False, x=0.5, y=0, xanchor="center", yanchor="top", pad=dict(t=112),
             bgcolor=tema.ORO, bordercolor=tema.ORO, font=dict(size=17, color=tema.TINTA),
             buttons=[dict(
-                label="Ver todo el año", method="animate",
+                label=t("Ver todo el año"), method="animate",
                 args=[None, dict(frame=dict(duration=70, redraw=True), transition=dict(duration=0), mode="immediate")],
             )],
         )],

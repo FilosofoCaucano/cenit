@@ -176,7 +176,7 @@ var Escena = (function () {
     [0, 90, 180, 270].forEach(function (a) { punta(a, 1.95, '#2b5be6', '#12349e'); });
     [['N', 0, 2.48], ['E', -2.48, 0], ['S', 0, -2.48], ['O', 2.48, 0]].forEach(function (c) {
       el('text', { transform: 'translate(' + (x + c[1] * u).toFixed(1) + ',' + (y + c[2] * u * k).toFixed(1) + ') scale(1,.62)', 'text-anchor': 'middle', dy: '.36em',
-        'font-size': (u * 0.36).toFixed(1), 'font-family': 'Rubik, sans-serif', 'font-weight': 800, fill: '#c9562f' }, g).textContent = c[0];
+        'font-size': (u * 0.36).toFixed(1), 'font-family': 'Rubik, sans-serif', 'font-weight': 800, fill: '#c9562f' }, g).textContent = T.letras[c[0]];
     });
     [1, 2, 3].forEach(function (r) {
       var a = 38 * RAD;
@@ -238,7 +238,7 @@ var Escena = (function () {
     el('line', { x1: m.x, x2: m.x, y1: m.cenit + 30, y2: m.y - 1.8 * m.u, 'stroke-dasharray': '3 8', opacity: 0.42 }, mira);
     el('circle', { cx: m.x, cy: m.cenit, r: 25, 'stroke-dasharray': '5 5.5', opacity: 0.9 }, mira);
     partes.cenitTxt = el('text', { x: m.x + 31, y: m.cenit - 12, 'font-size': 14.5, 'font-weight': 700, fill: '#fff6e2', stroke: 'none' }, mira);
-    partes.cenitTxt.textContent = 'cenit';
+    partes.cenitTxt.textContent = T.cenit;
     var sol = partes.sol = el('g', {}, svg);
     el('circle', { r: 88, fill: 'url(#gHalo)' }, sol);
     partes.gajos = [];

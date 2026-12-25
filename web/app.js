@@ -8,9 +8,7 @@
   var ALTURA = 1.7;                   // metros: la persona del dibujo
   var KM_GRADO = 111.32;
   var GRACIA = 5 * 60000;             // cuánto dura el «es ahora» después del paso
-  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  var MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MESES = T.meses, SEMANA = T.semana;
   var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var lugar;                          // { n, lat, lon, depto, cap }
@@ -40,12 +38,12 @@
   }
   function horaTxt(min) {
     var h = Math.floor(min / 60), m = Math.floor(min % 60);
-    return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + '\u00a0' + (h >= 12 ? 'p.\u00a0m.' : 'a.\u00a0m.');
+    return T.hora(h, dos(m));
   }
   function corta(ms) { var f = fecha(ms); return f.dia + '\u00a0' + MESES[f.mes]; }
-  function larga(ms) { var f = fecha(ms); return f.dia + ' de ' + MESES_LARGO[f.mes]; }
-  function miles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-  function cuantos(n, uno, varios) { return n + '\u00a0' + (n === 1 ? uno : varios); }
+  function larga(ms) { var f = fecha(ms); return T.larga(f.dia, T.mesesLargo[f.mes]); }
+  function miles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, T.punto); }
+  function cuantos(n, nombre) { return n + '\u00a0' + nombre[n === 1 ? 0 : 1]; }
   function dos(n) { return n < 10 ? '0' + n : String(n); }
 
   function pasosDesde(l, desde, n) {
@@ -116,8 +114,8 @@
   function medida(m) {
     if (m === null) return '—';
     if (m < 0.995) return Math.round(m * 100) + '\u00a0cm';
-    if (m > 20) return 'más de 20\u00a0m';
-    return m.toFixed(2).replace('.', ',') + '\u00a0m';
+    if (m > 20) return T.masDe;
+    return m.toFixed(2).replace('.', T.coma) + '\u00a0m';
   }
 
   function pintarPlaza() {
@@ -144,12 +142,12 @@
     $('leeAltura').textContent = largo === null ? '—' : Math.round(sol.elev) + '°';
     $('leeSombra').textContent = medida(largo);
 
-    var hacia = rumbo((sol.azim + 180) % 360), razon = largo === null ? 0 : largo / ALTURA, t;
-    if (largo === null) t = 'El sol está en el horizonte: todavía no hay sombra que medir.';
-    else if (sol.elev > 89.4) t = 'Tu sombra desapareció: el sol está justo encima de tu cabeza.';
-    else if (Math.abs(sol.elev - 45) < 0.6) t = 'A 45°, tu sombra mide lo mismo que tú y apunta al ' + hacia + '.';
-    else if (razon < 0.1) t = 'Tu sombra es apenas el ' + Math.round(razon * 100) + '\u00a0% de tu altura. Ya casi.';
-    else t = 'Tu sombra mide ' + razon.toFixed(1).replace('.', ',') + ' veces tu altura y apunta al ' + hacia + '.';
+    var hacia = T.rumbos[rumbo((sol.azim + 180) % 360)], razon = largo === null ? 0 : largo / ALTURA, t;
+    if (largo === null) t = T.horizonte;
+    else if (sol.elev > 89.4) t = T.sinSombra;
+    else if (Math.abs(sol.elev - 45) < 0.6) t = T.igual(hacia);
+    else if (razon < 0.1) t = T.apenas(Math.round(razon * 100));
+    else t = T.veces(razon.toFixed(1).replace('.', T.coma), hacia);
     if ($('nota').textContent !== t) $('nota').textContent = t;
   }
 
@@ -187,14 +185,14 @@
     var falta = pasos[0] - Date.now();
     if (falta < -GRACIA || fecha(Date.now()).cero !== hoy0) return aplicar(lugar, true);
     if (falta <= 0) {
-      $('antes').textContent = '¡Sal a mirar tu sombra!'; $('cuanto').textContent = 'Es ahora'; $('cuenta').textContent = '';
+      $('antes').textContent = T.sal; $('cuanto').textContent = T.ahora; $('cuenta').textContent = '';
       return;
     }
     var s = Math.floor(falta / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-    $('antes').textContent = 'Tu sombra desaparece en';
-    var t = d ? cuantos(d, 'día', 'días') : h ? cuantos(h, 'hora', 'horas') : m ? cuantos(m, 'minuto', 'minutos') : cuantos(s, 'segundo', 'segundos');
+    $('antes').textContent = T.en;
+    var t = d ? cuantos(d, T.dia) : h ? cuantos(h, T.hor) : m ? cuantos(m, T.min) : cuantos(s, T.seg);
     if ($('cuanto').textContent !== t) $('cuanto').textContent = t;
-    $('cuenta').textContent = 'Faltan ' + (d ? d + '\u00a0d ' : '') + dos(h) + '\u00a0h ' + dos(m) + '\u00a0min ' + dos(s % 60) + '\u00a0s';
+    $('cuenta').textContent = T.faltan((d ? d + '\u00a0d ' : '') + dos(h) + '\u00a0h ' + dos(m) + '\u00a0min ' + dos(s % 60) + '\u00a0s');
   }
 
   function aplicar(l, seguir) {
@@ -207,18 +205,17 @@
 
     var f = fecha(pasos[0]);
     $('lugarNombre').textContent = nombreLargo(l);
-    $('cuando').textContent = 'El ' + SEMANA[f.semana] + ' ' + larga(pasos[0]) + ' a las ' + horaTxt(f.minutos);
-    $('fichaCenit').textContent = 'El ' + larga(pasos[0]);
+    $('cuando').textContent = T.cuando(SEMANA[f.semana], larga(pasos[0]), horaTxt(f.minutos));
+    $('fichaCenit').textContent = T.el(larga(pasos[0]));
     pintarCuenta();
 
     // El sol pasa por el norte desde el paso de la primera mitad del año hasta el de la segunda.
     var subida = fecha(pasos[0]).mes < 6 ? pasos[0] : pasos[1], bajada = subida === pasos[0] ? pasos[1] : pasos[0];
-    $('anioTxt').textContent = 'Entre el ' + larga(subida) + ' y el ' + larga(bajada) + ', el sol del mediodía pasa al norte de ' + l.n +
-      '. El resto del año pasa al sur. Tu sombra desaparece los dos días en que cambia de lado.';
+    $('anioTxt').textContent = T.anio(larga(subida), larga(bajada), l.n);
     var ul = vaciar($('fechas'));
     pasos.forEach(function (p) {
       var g = fecha(p), li = document.createElement('li');
-      [['b', corta(p)], ['span', SEMANA[g.semana] + ' de ' + g.anio], ['span', horaTxt(g.minutos)]].forEach(function (x) {
+      [['b', corta(p)], ['span', T.semanaAnio(SEMANA[g.semana], g.anio)], ['span', horaTxt(g.minutos)]].forEach(function (x) {
         var e = document.createElement(x[0]); e.textContent = x[1]; li.appendChild(e);
       });
       ul.appendChild(li);
@@ -273,7 +270,7 @@
       }
     }
     var dias = pasos.map(function (p) { return Math.round((fecha(p).cero - hoy0) / MS_DIA); });
-    var lado = fecha(pasos[0]).mes < 6 ? ['al sur', 'al norte', 'al sur'] : ['al norte', 'al sur', 'al norte'];
+    var lado = fecha(pasos[0]).mes < 6 ? [T.alSur, T.alNorte, T.alSur] : [T.alNorte, T.alSur, T.alNorte];
     [[0, dias[0]], [dias[0], dias[1]], [dias[1], 365]].forEach(function (r, i) {
       if (X(r[1]) - X(r[0]) > 66) t((X(r[0]) + X(r[1])) / 2, yBase - 12, lado[i], { 'text-anchor': 'middle' });
     });
@@ -283,7 +280,7 @@
       svg('circle', { cx: x, cy: y, r: 8, fill: '#e2b23c', stroke: 'var(--fondo)', 'stroke-width': 3 }, s);
       t(Math.max(24, Math.min(W - 24, x)), y - 17, corta(p), { 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 16, fill: 'var(--texto)' });
     });
-    t(0, y90 - 34, '90°, justo encima', {});
+    t(0, y90 - 34, T.encima, {});
 
     lupa = { g: svg('g', { visibility: 'hidden', 'pointer-events': 'none' }, s), W: W, X: X, Y: Y, x0: x0, x1: x1 };
     lupa.linea = svg('line', { y1: y90 - 8, y2: yBase, stroke: 'var(--texto)', 'stroke-width': 1.5 }, lupa.g);
@@ -295,7 +292,7 @@
     if (!lupa) return;
     if (d === null) return lupa.g.setAttribute('visibility', 'hidden');
     d = Math.max(0, Math.min(365, Math.round(d))); lupa.d = d;
-    var g = alturaMediodia(d), x = lupa.X(d), txt = corta(hoy0 + d * MS_DIA + 1) + ': ' + (g > 89.75 ? 'sin sombra' : Math.round(g) + '°');
+    var g = alturaMediodia(d), x = lupa.X(d), txt = corta(hoy0 + d * MS_DIA + 1) + ': ' + (g > 89.75 ? T.nada : Math.round(g) + '°');
     var w = txt.length * 8 + 20, cx = Math.max(w / 2, Math.min(lupa.W - w / 2, x));
     lupa.linea.setAttribute('x1', x); lupa.linea.setAttribute('x2', x);
     lupa.punto.setAttribute('cx', x); lupa.punto.setAttribute('cy', lupa.Y(g));
@@ -334,7 +331,7 @@
     svg('path', { d: proyectar(COLOMBIA), fill: '#ffd45c' }, d);
     var yN = gy(LIMITE_TROPICO), yS = gy(-LIMITE_TROPICO);
     svg('rect', { x: 0, width: 440, y: yN, height: yS - yN, fill: '#ffd45c', opacity: 0.13 }, d);
-    [[yN, 'Trópico de Cáncer'], [G, 'Ecuador'], [yS, 'Trópico de Capricornio']].forEach(function (l, i) {
+    [[yN, T.lineas[0]], [G, T.lineas[1]], [yS, T.lineas[2]]].forEach(function (l, i) {
       svg('line', { x1: 0, x2: 440, y1: l[0], y2: l[0], stroke: i === 1 ? '#fff8e7' : '#ffd45c', 'stroke-width': 1.6, 'stroke-dasharray': i === 1 ? 'none' : '6 6', opacity: 0.85 }, d);
       var mitad = Math.sqrt(R * R - Math.pow(l[0] - G, 2));
       svg('text', { x: (G - mitad + 14).toFixed(1), y: l[0] + (i === 2 ? 24 : -8), 'font-size': 14.5, 'font-weight': 700, fill: '#fff8e7' }, d).textContent = l[1];
@@ -365,8 +362,7 @@
     $('diaTxt').textContent = larga(hoy0 + diaGlobo * MS_DIA + 1);
     $('dia').setAttribute('aria-valuetext', $('diaTxt').textContent);
     $('globoNota').textContent = Math.abs(sep) < 0.25
-      ? 'El sol cae recto sobre ' + lugar.n + ': a mediodía no hay sombra.'
-      : 'El sol cae recto a ' + miles(km) + '\u00a0km al ' + (sep > 0 ? 'norte' : 'sur') + ' de ' + lugar.n + '. A mediodía, las sombras apuntan al ' + (sep > 0 ? 'sur' : 'norte') + '.';
+      ? T.sobre(lugar.n) : T.lejos(miles(km), sep > 0, lugar.n);
   }
 
   function irGlobo(cual) {
@@ -391,7 +387,7 @@
   function vispera(p) { return fecha(p).cero - 5 * 3600000; }        // 7 p. m. del día anterior
 
   function pintarBoton() {
-    $('avisoTxt').textContent = !ES_APP ? 'Guardar la fecha' : avisoActivo ? 'Te vamos a avisar' : 'Avísame el día antes';
+    $('avisoTxt').textContent = !ES_APP ? T.guardar : avisoActivo ? T.avisado : T.avisame;
     $('aviso').setAttribute('aria-pressed', avisoActivo);
   }
 
@@ -400,14 +396,14 @@
     if (!ln) return Promise.resolve(false);
     pasosDesde(lugar, ahora, 4).forEach(function (p) {
       var f = fecha(p), h = horaTxt(f.minutos), id = f.anio * 1000 + f.mes * 10;     // el mismo cada vez: al reprogramar se reemplaza
-      [[vispera(p), 'Mañana desaparece tu sombra', 'A las ' + h + ' en ' + lugar.n + ', el sol queda justo encima.'],
-        [p - 2 * 3600000, 'Hoy desaparece tu sombra', 'A las ' + h + ' en ' + lugar.n + '. Sal unos minutos antes y mírala.']].forEach(function (a, i) {
+      [[vispera(p), T.manana, T.mananaTxt(h, lugar.n)],
+        [p - 2 * 3600000, T.esHoy, T.esHoyTxt(h, lugar.n)]].forEach(function (a, i) {
         if (a[0] > ahora) lista.push({ id: id + i, title: a[1], body: a[2], schedule: { at: new Date(a[0]) } });
       });
     });
     return ln.schedule({ notifications: lista })
-      .then(function () { if (!callado) recado('Listo: te avisamos la noche anterior y el mismo día.'); return true; })
-      .catch(function () { if (!callado) recado('No se pudo programar el aviso. Intenta otra vez.'); return false; });
+      .then(function () { if (!callado) recado(T.listo); return true; })
+      .catch(function () { if (!callado) recado(T.noAviso); return false; });
   }
 
   function quitarAvisos() {
@@ -423,25 +419,25 @@
     if (!ES_APP || !ln) return guardarCalendario();
     var cambiar = function (v) { avisoActivo = v; guardar('aviso', v ? '1' : '0'); pintarBoton(); };
     if (avisoActivo) {
-      quitarAvisos().then(function () { cambiar(false); recado('Aviso quitado.'); });
+      quitarAvisos().then(function () { cambiar(false); recado(T.quitado); });
       return;
     }
     ln.requestPermissions().then(function (r) {
-      if (r.display !== 'granted') return recado('Para avisarte, permite las notificaciones en los ajustes del teléfono.');
+      if (r.display !== 'granted') return recado(T.permite);
       return programarAviso(false).then(function (ok) { if (ok) cambiar(true); });
-    }).catch(function () { recado('No se pudo pedir el permiso de notificaciones.'); });
+    }).catch(function () { recado(T.noPermiso); });
   }
 
   function sello(ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
   function calendario(l, lista, ahora) {
     var limpio = function (t) { return t.replace(/\u00a0/g, ' ').replace(/([,;\\])/g, '\\$1'); };
-    var r = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cenit//Dia sin sombra//ES', 'CALSCALE:GREGORIAN'];
+    var r = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cenit//Dia sin sombra//' + IDIOMA.toUpperCase(), 'CALSCALE:GREGORIAN'];
     lista.forEach(function (p) {
       var h = horaTxt(fecha(p).minutos);
       r.push('BEGIN:VEVENT', 'UID:' + l.id + '-' + sello(p) + '@cenit', 'DTSTAMP:' + sello(ahora), 'DTSTART:' + sello(p), 'DTEND:' + sello(p + 10 * 60000),
-        'SUMMARY:' + limpio('Día sin sombra en ' + l.n),
-        'DESCRIPTION:' + limpio('A las ' + h + ' el sol queda justo encima. Sal a ver cómo tu sombra desaparece.'));
-      [vispera(p), p - 45 * 60000].forEach(function (a) { r.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpio('Día sin sombra: ' + h), 'TRIGGER;VALUE=DATE-TIME:' + sello(a), 'END:VALARM'); });
+        'SUMMARY:' + limpio(T.evento(l.n)),
+        'DESCRIPTION:' + limpio(T.eventoTxt(h)));
+      [vispera(p), p - 45 * 60000].forEach(function (a) { r.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpio(T.alarma(h)), 'TRIGGER;VALUE=DATE-TIME:' + sello(a), 'END:VALARM'); });
       r.push('END:VEVENT');
     });
     return r.concat('END:VCALENDAR').map(function (x) {        // renglones de 75 bytes como máximo
@@ -453,18 +449,18 @@
   function guardarCalendario() {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([calendario(lugar, pasos, Date.now())], { type: 'text/calendar;charset=utf-8' }));
-    a.download = 'dia-sin-sombra-' + lugar.id + '.ics';
+    a.download = T.archivo + lugar.id + '.ics';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
-    recado('Abre el archivo descargado para guardar las dos fechas.');
+    recado(T.abre);
   }
 
   function enlace() { return location.origin === 'null' || location.protocol === 'file:' ? 'https://filosofocaucano.github.io/cenit/#' + lugar.id : location.origin + location.pathname + '#' + lugar.id; }
   function compartir() {
     var f = fecha(pasos[0]);
-    var t = 'En ' + lugar.n + ' tu sombra desaparece el ' + larga(pasos[0]) + ' a las ' + horaTxt(f.minutos);     // ya termina en punto: «p. m.»
+    var t = T.mensaje(lugar.n, larga(pasos[0]), horaTxt(f.minutos));
     if (navigator.share) return navigator.share({ title: 'Cenit', text: t, url: enlace() }).catch(function () {});
-    if (navigator.clipboard) return navigator.clipboard.writeText(t + ' ' + enlace()).then(function () { recado('Enlace copiado.'); }, function () { recado(enlace()); });
+    if (navigator.clipboard) return navigator.clipboard.writeText(t + ' ' + enlace()).then(function () { recado(T.copiado); }, function () { recado(enlace()); });
     recado(enlace());
   }
 
@@ -494,11 +490,11 @@
     var q = $('buscar').value.trim(), l = vaciar($('lista'));
     $('hojaAtras').hidden = !abierto && !q;
     $('ubicar').hidden = !!abierto || !!q || !navigator.geolocation;
-    $('hojaTitulo').textContent = q ? 'Resultados' : abierto || '¿Dónde estás?';
+    $('hojaTitulo').textContent = q ? T.resultados : abierto || T.donde;
     if (q || abierto) {
       var hay = q ? buscar(q) : DEPTOS[abierto];
-      hay.forEach(function (m) { l.appendChild(boton(m.n, q ? m.depto : '', m.cap && !q ? 'capital' : '', m === lugar, function () { elegir(m); })); });
-      if (!hay.length) { var p = document.createElement('p'); p.textContent = 'Ese municipio no está en la lista. Prueba con uno cercano: la fecha cambia muy poco.'; l.appendChild(p); }
+      hay.forEach(function (m) { l.appendChild(boton(m.n, q ? m.depto : '', m.cap && !q ? T.capital : '', m === lugar, function () { elegir(m); })); });
+      if (!hay.length) { var p = document.createElement('p'); p.textContent = T.noEsta; l.appendChild(p); }
     } else {
       Object.keys(DEPTOS).sort(function (a, b) { return a.localeCompare(b, 'es'); }).forEach(function (d) {
         l.appendChild(boton(d, '', DEPTOS[d].length > 1 ? String(DEPTOS[d].length) : '', d === lugar.depto, function () {
@@ -532,13 +528,13 @@
     amanecer();
   }
   function ubicar() {
-    recado('Buscando dónde estás…');
+    recado(T.buscando);
     navigator.geolocation.getCurrentPosition(function (p) {
       var la = p.coords.latitude, lo = p.coords.longitude, mejor = null, menor = Infinity;
       TODOS.forEach(function (m) { var d = Math.hypot(m.lat - la, (m.lon - lo) * Math.cos(la * RAD)); if (d < menor) { menor = d; mejor = m; } });
-      if (menor * KM_GRADO > 250) return recado('Estás lejos de Colombia. Elige un municipio de la lista.');
-      elegir(mejor); recado('Lo más cerca de ti en la lista: ' + mejor.n + '.');
-    }, function () { recado('No pudimos ver tu ubicación. Elige tu municipio de la lista.'); }, { timeout: 12000, maximumAge: 600000 });
+      if (menor * KM_GRADO > 250) return recado(T.lejosCol);
+      elegir(mejor); recado(T.cerca(mejor.n));
+    }, function () { recado(T.noUbica); }, { timeout: 12000, maximumAge: 600000 });
   }
 
   /* --------------------------------------------------------- arranque -- */
@@ -560,7 +556,7 @@
   $('dia').addEventListener('input', function () { modoGlobo = null; diaGlobo = Number(this.value); irGlobo(null); });
   $('gHoy').addEventListener('click', function () { irGlobo('hoy'); });
   $('gCenit').addEventListener('click', function () { irGlobo('cenit'); });
-  $('diaIni').textContent = 'Hoy'; $('diaFin').textContent = 'En un año';
+  $('diaIni').textContent = T.hoy; $('diaFin').textContent = T.enUnAnio;
   var c = $('curva');
   c.setAttribute('tabindex', '0');
   var alDedo = function (e) { if (lupa) leerCurva((e.clientX - c.getBoundingClientRect().left - lupa.x0) / (lupa.x1 - lupa.x0) * 365); };
@@ -570,6 +566,12 @@
   c.addEventListener('keydown', function (e) {
     var k = { ArrowRight: 1, ArrowLeft: -1, PageUp: 30, PageDown: -30 }[e.key];
     if (k) { e.preventDefault(); leerCurva((lupa.d || 0) + k); }
+  });
+  $('idioma').value = IDIOMA;
+  $('idioma').addEventListener('change', function () {
+    guardar('idioma', this.value);
+    // Los avisos ya puestos se escriben de nuevo al recargar, en el otro idioma.
+    if (location.search) location.search = ''; else location.reload();
   });
   $('tema').addEventListener('click', function () {
     var t = document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'claro' : 'oscuro';
