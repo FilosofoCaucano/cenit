@@ -1,189 +1,123 @@
-[![Portada: una maqueta facetada del proyecto](docs/cover.jpg)](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)
+[![Portada: una maqueta facetada del proyecto](docs/cover.jpg)](https://filosofocaucano.github.io/cenit/)
 
-# Cenit — Paso Cenital del Sol en Colombia
+# Cenit: el día que tu sombra desaparece
 
-[![Compilar escritorio](https://github.com/FilosofoCaucano/cenit/actions/workflows/escritorio.yml/badge.svg)](https://github.com/FilosofoCaucano/cenit/actions/workflows/escritorio.yml)
+[![Probar y compilar](https://github.com/FilosofoCaucano/cenit/actions/workflows/compilar.yml/badge.svg)](https://github.com/FilosofoCaucano/cenit/actions/workflows/compilar.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Descargas](https://img.shields.io/github/downloads/FilosofoCaucano/cenit/total.svg)](https://github.com/FilosofoCaucano/cenit/releases)
 
-> **English:** Cenit finds the two dates each year when the sun passes directly overhead at solar noon, for any Colombian municipality. The desktop app (Python, CustomTkinter and Matplotlib) has downloads for Windows and Linux. The Android app has no release yet.
+> **English:** Twice a year, at solar noon, the sun passes exactly overhead in every Colombian town and vertical objects cast no shadow. Cenit gives the date and time for 280 municipalities, as a web page, an Android app and a desktop program for Windows and Linux. All of them compute the position of the sun on the device, with no server.
 
-**[La historia del proyecto, con imágenes](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)**
+**[Abrir la página](https://filosofocaucano.github.io/cenit/)** · [La historia del proyecto](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)
 
-![Aplicación de escritorio: cuenta regresiva para el próximo paso cenital en Bogotá](docs/escritorio.jpg)
+[![La página: una plaza colonial con una persona parada en el centro de una rosa de los vientos, sin sombra](docs/pagina.jpg)](https://filosofocaucano.github.io/cenit/)
 
-Calcula, para cualquier ubicación de Colombia, las dos fechas del año en que el
-sol pasa exactamente por el cenit al mediodía solar: el momento en que los
-objetos verticales no proyectan sombra.
+Dos veces al año, al mediodía solar, el sol pasa justo por encima de cada municipio de Colombia. En ese momento
+un poste, un edificio o una persona de pie no tienen sombra. Solo ocurre entre los trópicos, en menos del 40 % del
+planeta, y Colombia entera está ahí.
 
-Es un fenómeno exclusivo de la franja tropical —entre los paralelos -23.437° y
-23.437°, menos del 40% de la superficie terrestre— y Colombia está enteramente
-dentro de ella.
+Cenit te dice cuándo pasa en tu municipio. En la página y en la app puedes mover el sol y ver cómo cambia la sombra
+de una persona de 1,70 m: su largo y su dirección salen del cálculo, no del dibujo.
 
-El proyecto tiene dos frentes que comparten los mismos cálculos: una aplicación
-de escritorio en Python y una app Android.
+## Descargar
 
----
+La página funciona en cualquier celular o computador y también sin conexión después de abrirla una vez. Si
+prefieres instalarla:
 
-# ⬇️ Descargar
+| | Archivo | Qué necesitas |
+|---|---|---|
+| **Android** | [Cenit-android.apk](https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-android.apk) | Android 6 o posterior |
+| **Windows** | [Cenit-windows-x64.exe](https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-windows-x64.exe) | Windows 10 o posterior, 64 bits |
+| **Linux** | [Cenit-linux-x64](https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-linux-x64) | Ubuntu 22.04, Mint 21, Debian 12 o posteriores |
+| **iPhone** | [La página](https://filosofocaucano.github.io/cenit/) | En Safari: Compartir → Agregar a inicio |
 
-**No hace falta instalar Python ni nada más.** Descargá un solo archivo y abrilo.
+- **Android** te pide permiso para instalar apps de tu navegador, porque el archivo no viene de Play Store.
+- **Windows** muestra «Windows protegió su PC», porque el programa no tiene un certificado de pago. Haz clic en
+  **Más información** y luego en **Ejecutar de todas formas**.
+- **Linux** necesita permiso de ejecución: `chmod +x Cenit-linux-x64 && ./Cenit-linux-x64`
+- **Mac** no tiene programa propio. Usa la página o el código fuente.
 
-### 🪟 Windows (64 bits)
+<img src="docs/android.jpg" width="250" align="right" alt="La app en un celular Android">
 
-**[Descargar Cenit-windows-x64.exe](https://github.com/FilosofoCaucano/cenit/releases/latest)**
+La app de Android te avisa la noche anterior y 45 minutos antes. En la página, el botón **Guardar la fecha** descarga
+los dos días para tu calendario, con los mismos avisos.
 
-Doble clic y listo. La primera vez Windows muestra una pantalla azul que dice
-*"Windows protegió su PC"*: es porque el ejecutable no está firmado con un
-certificado de pago, no porque tenga nada raro. Hacé clic en **Más información**
-y después en **Ejecutar de todas formas**.
+El programa de escritorio agrega las gráficas del día completo, la brújula del cielo, un globo en 3D y la opción de
+escribir otras coordenadas:
 
-Requiere Windows 10 o posterior.
+![El programa de escritorio: faltan 97 días para el paso cenital en Bogotá](docs/escritorio.jpg)
 
-### 🐧 Linux (64 bits)
+<br clear="right">
 
-**[Descargar Cenit-linux-x64](https://github.com/FilosofoCaucano/cenit/releases/latest)**
+## Cómo se calcula
 
-```bash
-chmod +x Cenit-linux-x64
-./Cenit-linux-x64
-```
-
-Probado sobre Ubuntu. Sirve para **Linux Mint, Ubuntu, Pop!_OS, Debian** y
-demás derivadas. Mint está basada en Ubuntu, que a su vez desciende de Debian,
-así que el mismo binario vale para todas.
-
-Se compila sobre Ubuntu 22.04 (glibc 2.35), así que funciona en esa versión y
-en cualquiera posterior:
-
-| Distribución | Desde |
-|---|---|
-| Linux Mint | 21 |
-| Ubuntu | 22.04 |
-| Debian | 12 (bookworm) |
-| Pop!_OS | 22.04 |
-
-En distribuciones anteriores falla con un error de `GLIBC`. En ese caso, usalo
-desde el código fuente, que no tiene esa limitación.
-
-### 🍎 macOS
-
-No hay ejecutable. macOS bloquea las aplicaciones que no estén notarizadas por
-Apple, y notarizar exige una suscripción anual de pago al programa de
-desarrolladores. En Mac se puede usar igual desde el código fuente.
-
-### 📱 Android
-
-<img src="docs/android.jpg" width="240" alt="Pantalla de la app Android: faltan 97 días para el paso cenital en Bogotá">
-
-En camino.
-
----
-
-## Escritorio desde el código
-
-```bash
-pip install -r requirements.txt
-py main.py
-```
-
-Interfaz en CustomTkinter con las gráficas en Matplotlib. Arranca en Bogotá D.C.
-y permite elegir departamento y municipio.
-
-## Módulos de cálculo
+El motor calcula la declinación del sol y la ecuación del tiempo con las fórmulas de la NOAA, busca el día en que la
+declinación cruza la latitud del lugar y da la hora en que el sol cruza el meridiano. Si el cruce cae entre dos
+mediodías, gana el día en que el sol pasa más cerca del cenit.
 
 | Archivo | Qué hace |
 |---|---|
-| `solar.py` | Declinación solar y mediodía solar en UTC |
-| `zenith.py` | Fechas de paso cenital a partir de la declinación |
-| `lugares.py` | Dataset de departamentos y municipios con sus coordenadas |
-| `mapsim.py` | Visualización del mapa |
-| `generar_datos.py` | Regenera `lugares.py` desde GeoNames (requiere `CO.txt`) |
+| `solar.py`, `zenith.py` | El motor en Python, para el escritorio |
+| `web/motor.js` | El mismo motor en JavaScript, para la página y la app |
+| `lugares.py`, `web/lugares.js` | Los 280 municipios con sus coordenadas |
+| `web/escena.js` | La plaza: proyecta la sombra con la posición real del sol |
+| `main.py`, `tema.py`, `mapsim.py` | El programa de escritorio y su globo |
+| `movil/` | El proyecto de Android, que empaqueta `web/` con Capacitor |
 
-El cálculo busca los días en que la declinación solar cruza la latitud del
-lugar. Cuando el cruce cae entre dos mediodías solares se toma el día en que el
-sol pasa más cerca del cenit, comparando distancias en vez de redondear — Python
-y JavaScript redondean los empates de forma distinta y el escritorio y el móvil
-llegaban a dar días diferentes.
+La astronomía está escrita dos veces y nada obliga a las dos copias a estar de acuerdo. Ya se separaron una vez:
+redondeaban distinto los empates y daban días diferentes para el mismo municipio. Por eso las pruebas corren los dos
+motores con las mismas entradas y comparan el instante y el día.
 
-## Móvil
+## Desde el código
 
-La app Android es un WebView empaquetado con Capacitor.
-
-`preview_movil.html` es la **única fuente de verdad** de la interfaz móvil: se
-edita ahí y luego se genera la versión de la app.
+**La página** no se compila. Sirve la carpeta y ábrela en http://localhost:8000:
 
 ```bash
-py build_movil.py     # preview_movil.html -> movil/www/index.html
-cd movil
-npx cap sync android
+python -m http.server --directory web
 ```
 
-`build_movil.py` no recorta HTML: inyecta un bloque de CSS que fuerza el modo
-app siempre, de modo que en una tablet no aparezca el marco de vista previa de
-escritorio.
+**El escritorio** necesita Python 3.10 o posterior:
 
-## Pruebas
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+**Android** está explicado en [movil/README.md](movil/README.md).
+
+**Las pruebas** necesitan además Node y un navegador:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                  # todo
-pytest -m "not lento"   # sin los barridos anchos, unos segundos
+playwright install chromium
+pytest                  # todo, unos minutos
+pytest -m "not lento"   # sin los barridos de 25 años
 ```
-
-Hacen falta Python y **Node**: la mitad de las pruebas corren el motor solar
-del móvil.
 
 | Archivo | Qué comprueba |
 |---|---|
-| `tests/test_motor_solar.py` | El motor de Python contra la astronomía: solsticios, equinoccios, los extremos de la ecuación del tiempo, y que en el instante que anuncia la app el sol esté de verdad en el cenit |
-| `tests/test_paridad.py` | Que escritorio y móvil den exactamente lo mismo |
-| `tests/motor_js.py` | Extrae el motor solar de `preview_movil.html` y lo corre en Node |
-
-La paridad es la que importa. La misma astronomía está escrita dos veces —en
-Python y en JavaScript— y nada obliga a las dos copias a estar de acuerdo: ya
-se separaron una vez y las dos apps mostraban días distintos para el mismo
-municipio. Las pruebas corren los dos motores sobre las mismas entradas (los
-280 municipios, y por separado toda la franja tropical durante 25 años) y
-comparan tanto los instantes como el día en hora de Colombia, que es lo único
-que el usuario llega a ver.
-
-El JavaScript no se copia a un archivo aparte para poder probarlo: se extrae en
-caliente del bloque delimitado por `/*MOTOR*/` y `/*FINMOTOR*/` dentro de
-`preview_movil.html`. Una copia sería una tercera versión que mantener, y el
-test acabaría validando código muerto.
-
-## Datos
-
-`lugares.py` se genera desde el dataset de Colombia de [GeoNames](https://download.geonames.org/export/dump/).
-Descargá `CO.txt` en la raíz del proyecto y corré `py generar_datos.py`. El
-archivo no se versiona por tamaño.
-
-## Firma de la app
-
-Los keystores (`*.jks`, `*.keystore`) y `movil/android/key.properties` están
-excluidos del repositorio a propósito. Si esa clave se filtra, cualquiera puede
-publicar actualizaciones haciéndose pasar por la app; si se pierde, la app no se
-puede volver a actualizar nunca. Guardala aparte y con respaldo.
+| `tests/test_motor_solar.py` | El motor contra la astronomía: solsticios, equinoccios, ecuación del tiempo, y que a la hora anunciada el sol sí esté en el cenit |
+| `tests/test_paridad.py` | Que Python y JavaScript den el mismo resultado en los 280 municipios y en toda la franja tropical durante 25 años |
+| `tests/test_web.py` | La página en un navegador: los 280 dibujos en tres anchos, la búsqueda, el botón de volver y el archivo de calendario |
+| `tests/test_fechas.py` | Las fechas en español |
 
 ## Publicar una versión
 
-Los ejecutables los compila GitHub Actions, no hace falta compilarlos a mano.
-Al empujar una etiqueta se generan los binarios de Windows y Linux, se prueba
-que cada uno arranque de verdad y se publica la Release:
+Cada cambio en `web/` que llega a `main` se publica solo en la página. Los programas de Windows y Linux se compilan,
+se prueban y se publican al subir una etiqueta:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-Desde la pestaña Actions se puede lanzar el mismo flujo a mano, sin publicar
-nada: deja los binarios como artefactos descargables.
+El APK sale sin firmar, porque la llave no está en GitHub. Se firma aparte y se agrega a la misma versión.
 
-## Licencia
+## Datos y licencia
 
-[MIT](LICENSE) — se puede usar, modificar y redistribuir libremente,
-conservando el aviso de autoría.
+[MIT](LICENSE). Los municipios vienen de [GeoNames](https://www.geonames.org/) (CC BY 4.0) y las costas del globo, de
+[Natural Earth](https://www.naturalearthdata.com/) (dominio público). Las letras son Rubik y Atkinson Hyperlegible
+Next (SIL Open Font License).
 
-Los datos de municipios provienen de [GeoNames](https://www.geonames.org/),
-bajo licencia CC BY 4.0.
+Para regenerar `lugares.py`, descarga `CO.txt` de [GeoNames](https://download.geonames.org/export/dump/) en la raíz y
+corre `python generar_datos.py`.

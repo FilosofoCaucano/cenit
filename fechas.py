@@ -19,6 +19,9 @@ MESES_CORTOS = [
 ]
 
 
+SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
 def _hora12(dt):
     """Hora en formato de 12 horas, como se escribe en Colombia."""
     hora = dt.hour % 12 or 12
@@ -31,16 +34,26 @@ def solo_hora(dt):
     return _hora12(dt)
 
 
+def dia_semana(dt):
+    """'jueves'"""
+    return SEMANA[dt.weekday()]
+
+
+def dia_mes(dt):
+    """'1 de abril'"""
+    return f"{dt.day} de {MESES[dt.month - 1]}"
+
+
 def dia_mes_anio(dt):
-    """'01 de abril de 2026'"""
-    return f"{dt.day:02d} de {MESES[dt.month - 1]} de {dt.year}"
+    """'1 de abril de 2026'"""
+    return f"{dia_mes(dt)} de {dt.year}"
 
 
 def completa(dt):
-    """'01 de abril de 2026, 12:00 p. m.'"""
+    """'1 de abril de 2026, 12:00 p. m.'"""
     return f"{dia_mes_anio(dt)}, {_hora12(dt)}"
 
 
 def dia_mes_corto(dt):
-    """'01 abr'"""
-    return f"{dt.day:02d} {MESES_CORTOS[dt.month - 1]}"
+    """'1 abr'"""
+    return f"{dt.day} {MESES_CORTOS[dt.month - 1]}"

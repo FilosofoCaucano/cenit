@@ -5,8 +5,7 @@
   "private": true,
   "scripts": {
     "sync": "cap sync android",
-    "abrir": "cap open android",
-    "apk": "cd android && gradlew.bat assembleRelease"
+    "abrir": "cap open android"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

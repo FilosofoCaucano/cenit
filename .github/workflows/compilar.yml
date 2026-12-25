@@ -129,11 +129,16 @@ jobs:
       #   archivos .json que PyInstaller no detecta solo.
       # --collect-data plotly: plotly.js va como dato del paquete y sin él
       #   el globo se genera vacío.
+      # --hidden-import PIL._tkinter_finder: sin él, en Linux no se pueden
+      #   mostrar imágenes en la ventana.
       - name: Compilar
         run: >
           pyinstaller --noconfirm --onefile --windowed --name Cenit
           --collect-all customtkinter
           --collect-data plotly
+          --hidden-import PIL._tkinter_finder
+          --add-data "recursos${{ runner.os == 'Windows' && ';' || ':' }}recursos"
+          --icon recursos/icono.ico
           main.py
 
       # Deja anotado en el log el suelo de compatibilidad, que es lo que
@@ -153,33 +158,29 @@ jobs:
           echo "Compilado contra glibc \`$glibc\`" >> "$GITHUB_STEP_SUMMARY"
 
       # No basta con que el binario exista: lo que rompe de verdad es que
-      # falte un import y muera al arrancar. Se lanza de verdad y se
-      # comprueba que siga vivo a los 20 segundos.
-      - name: Prueba de arranque (Linux)
+      # falte un import o un archivo. Con --revisar la app se abre, pasa por
+      # todos los departamentos, arma el globo y se cierra con código 0.
+      #
+      # Ver solo si "sigue viva" no sirve: cuando un ejecutable sin consola
+      # falla al arrancar, en Windows se queda abierto mostrando el error.
+      - name: Prueba de la app (Linux)
         if: runner.os == 'Linux'
-        run: |
-          set +e
-          xvfb-run -a timeout 20 ${{ matrix.binario }}
-          codigo=$?
-          set -e
-          if [ $codigo -ne 124 ]; then
-            echo "::error::La app se cerró sola con código $codigo en vez de seguir corriendo."
-            exit 1
-          fi
-          echo "Sigue viva a los 20 s."
+        run: xvfb-run -a timeout 180 ${{ matrix.binario }} --revisar
 
-      - name: Prueba de arranque (Windows)
+      - name: Prueba de la app (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "${{ matrix.binario }}" -PassThru
-          Start-Sleep -Seconds 20
-          if ($p.HasExited) {
-            Write-Host "::error::La app se cerró sola con código $($p.ExitCode)."
+          $p = Start-Process -FilePath "${{ matrix.binario }}" -ArgumentList "--revisar" -PassThru
+          if (-not $p.WaitForExit(180000)) {
+            Stop-Process -Id $p.Id -Force
+            Write-Host "::error::La app no terminó la revisión: se quedó mostrando un error."
             exit 1
           }
-          Stop-Process -Id $p.Id -Force
-          Write-Host "Sigue viva a los 20 s."
+          if ($p.ExitCode -ne 0) {
+            Write-Host "::error::La app terminó con código $($p.ExitCode)."
+            exit 1
+          }
 
       - name: Renombrar
         shell: bash

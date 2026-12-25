@@ -358,7 +358,7 @@ DEPARTAMENTOS = {
     ],
 }
 
-PERSONALIZADO = "Coordenadas personalizadas..."
+PERSONALIZADO = "Otras coordenadas..."
 
 NOMBRES_DEPARTAMENTOS = sorted(DEPARTAMENTOS) + [PERSONALIZADO]
 

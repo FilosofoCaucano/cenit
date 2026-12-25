@@ -44,16 +44,16 @@ def build_globe_figure(lat, lon, name, next_passage_utc):
 
     fig = go.Figure()
 
-    fig.add_trace(_parallel_trace(0, "Ecuador", "#6ec6ff", dash="solid"))
-    fig.add_trace(_parallel_trace(TROPIC_LAT, "Trópico de Cáncer", "#f5b942"))
-    fig.add_trace(_parallel_trace(-TROPIC_LAT, "Trópico de Capricornio", "#f5b942"))
+    fig.add_trace(_parallel_trace(0, "Ecuador", "#fff8e7", dash="solid"))
+    fig.add_trace(_parallel_trace(TROPIC_LAT, "Trópico de Cáncer", "#ffd45c"))
+    fig.add_trace(_parallel_trace(-TROPIC_LAT, "Trópico de Capricornio", "#ffd45c"))
 
     fig.add_trace(
         go.Scattergeo(
             lon=[lon],
             lat=[lat],
             mode="markers+text",
-            marker=dict(size=10, color="#e06c75", symbol="circle"),
+            marker=dict(size=10, color="#c9562f", symbol="circle", line=dict(width=2, color="#fff8e7")),
             text=[name],
             textposition="top center",
             name=name,
@@ -66,8 +66,8 @@ def build_globe_figure(lat, lon, name, next_passage_utc):
             lon=[sub_lon_now],
             lat=[sub_lat_now],
             mode="markers+text",
-            marker=dict(size=14, color="#ffe27a", symbol="star"),
-            text=["☀ Sol ahora"],
+            marker=dict(size=16, color="#ffd45c", symbol="star"),
+            text=["El sol, ahora"],
             textposition="bottom center",
             name="Punto subsolar (ahora)",
         )
@@ -80,7 +80,7 @@ def build_globe_figure(lat, lon, name, next_passage_utc):
                 lon=[sub_lon_p],
                 lat=[sub_lat_p],
                 mode="markers",
-                marker=dict(size=12, color="#7fdc7f", symbol="star"),
+                marker=dict(size=12, color="#ffffff", symbol="star"),
                 name="Sol en el próximo paso cenital",
             )
         )
@@ -117,20 +117,20 @@ def build_globe_figure(lat, lon, name, next_passage_utc):
         projection_type="orthographic",
         projection_rotation=dict(lon=lon, lat=lat, roll=0),
         showland=True,
-        landcolor="#2b3a2f",
+        landcolor="#4f9f68",
         showocean=True,
-        oceancolor="#12202e",
+        oceancolor="#2459dd",
         showcountries=True,
-        countrycolor="#4a4a4a",
+        countrycolor="#3a7f51",
         showlakes=False,
         bgcolor="rgba(0,0,0,0)",
     )
 
     fig.update_layout(
-        title=f"Simulador del paso cenital — {name}",
-        paper_bgcolor="#1a1a1a",
-        font_color="white",
-        legend=dict(bgcolor="rgba(0,0,0,0.4)"),
+        title=f"El sol sobre la Tierra, visto desde {name}",
+        paper_bgcolor="#0b1d5c",
+        font_color="#fff8e7",
+        legend=dict(bgcolor="rgba(11,29,92,0.6)"),
         updatemenus=[
             dict(
                 type="buttons",

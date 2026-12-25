@@ -7,26 +7,31 @@ sombra). Es un fenómeno exclusivo de la franja tropical, que cubre menos
 del 40% de la superficie terrestre y del que Colombia goza en su totalidad.
 """
 
+import json
 import math
+import os
+import sys
 from datetime import datetime, timedelta
 
 import customtkinter as ctk
+from matplotlib import font_manager
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from PIL import Image
 
 import fechas
 import lugares
 import mapsim
 import solar
+import tema
 import zenith
 
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
+ctk.set_appearance_mode("light")
 
 KM_POR_GRADO = 111.32
-DIAS_ENTRE_TROPICOS_PCT = 39.8  # % de la superficie terrestre entre los trópicos
+ALTURA = 1.70  # metros: la persona de los ejemplos
 
-# Cuánto se sigue mostrando "¡Es ahora!" después del instante exacto, antes de
+# Cuánto se sigue mostrando "Es ahora" después del instante exacto, antes de
 # pasar a contar hacia el siguiente paso.
 SEGUNDOS_AVISO_PASO = 300
 
@@ -34,19 +39,57 @@ SEGUNDOS_AVISO_PASO = 300
 # las mismas direcciones, y así hay una sola tabla que mantener.
 rumbo = solar.rumbo
 
+# El último municipio elegido, para no abrir siempre en Bogotá.
+MEMORIA = os.path.join(
+    os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config"),
+    "Cenit",
+    "lugar.json",
+)
+
+
+def coma(numero, decimales):
+    """1.7 -> '1,70': en Colombia los decimales van con coma."""
+    return f"{numero:.{decimales}f}".replace(".", ",")
+
+
+def recordar(departamento, municipio):
+    try:
+        os.makedirs(os.path.dirname(MEMORIA), exist_ok=True)
+        with open(MEMORIA, "w", encoding="utf-8") as f:
+            json.dump([departamento, municipio], f, ensure_ascii=False)
+    except OSError:
+        pass  # sin permiso de escritura la app funciona igual
+
+
+def ultimo_lugar():
+    try:
+        with open(MEMORIA, encoding="utf-8") as f:
+            departamento, municipio = json.load(f)
+        if lugares.coordenadas(departamento, municipio):
+            return departamento, municipio
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return "Bogotá D.C.", lugares.municipios("Bogotá D.C.")[0]
+
 
 class CenitApp(ctk.CTk):
     def __init__(self):
-        super().__init__()
+        super().__init__(fg_color=tema.FONDO)
+        tema.cargar_letras()
+        for archivo in ("Atkinson-Regular.ttf", "Atkinson-Bold.ttf"):
+            font_manager.fontManager.addfont(tema.recurso(archivo))
 
-        self.title("Cenit — Paso Cenital del Sol en Colombia")
-        self.geometry("1150x720")
-        self.minsize(950, 620)
+        self.title("Cenit: el día sin sombra en Colombia")
+        self.geometry(f"1200x{min(780, tema.alto_util(self) - 36)}")
+        self.minsize(1040, 640)
+        try:
+            self.iconbitmap(tema.recurso("icono.ico"))
+        except Exception:
+            pass  # en Linux el gestor de ventanas no acepta .ico
 
         self.lat = None
         self.lon = None
         self.location_name = None
-        self.passages_this_year = []
         self.next_passage = None
         self.countdown_job = None
 
@@ -56,206 +99,193 @@ class CenitApp(ctk.CTk):
         self._build_sidebar()
         self._build_main()
 
-        # Ubicación inicial: Bogotá D.C.
-        self.depto_menu.set("Bogotá D.C.")
-        self._on_depto_change("Bogotá D.C.")
+        departamento, municipio = ultimo_lugar()
+        self.depto_menu.set(departamento)
+        self._mostrar_municipios(departamento, municipio)
         self._calcular()
 
     # ---------------------------------------------------------- sidebar --
 
     def _build_sidebar(self):
-        sidebar = ctk.CTkFrame(self, width=260, corner_radius=0)
-        sidebar.grid(row=0, column=0, sticky="nsw")
-        sidebar.grid_propagate(False)
+        lado = ctk.CTkFrame(self, width=270, corner_radius=0, fg_color=tema.NOCHE)
+        lado.grid(row=0, column=0, sticky="nsw")
+        lado.pack_propagate(False)
 
-        ctk.CTkLabel(
-            sidebar, text="☀️ Cenit", font=ctk.CTkFont(size=26, weight="bold")
-        ).pack(padx=20, pady=(24, 0), anchor="w")
-        ctk.CTkLabel(
-            sidebar,
-            text="Paso Cenital del Sol\nen Colombia",
-            font=ctk.CTkFont(size=13),
-            text_color="gray70",
-            justify="left",
-        ).pack(padx=20, pady=(0, 24), anchor="w")
+        # Va de primero para que nunca se quede sin sitio en una ventana baja
+        ctk.CTkButton(
+            lado, text="Ver el globo en 3D", command=self._abrir_simulador, height=44, corner_radius=12,
+            font=tema.texto(16, True), fg_color="#22388f", hover_color="#2c49ad", text_color=tema.CREMA,
+        ).pack(side="bottom", padx=24, pady=(8, 22), fill="x")
 
-        ctk.CTkLabel(
-            sidebar, text="Departamento", font=ctk.CTkFont(size=13, weight="bold")
-        ).pack(padx=20, pady=(0, 4), anchor="w")
-        self.depto_menu = ctk.CTkOptionMenu(
-            sidebar,
-            values=lugares.NOMBRES_DEPARTAMENTOS,
-            command=self._on_depto_change,
-            width=220,
+        marca = ctk.CTkFrame(lado, fg_color="transparent")
+        marca.pack(padx=24, pady=(24, 24), anchor="w")
+        icono = ctk.CTkImage(Image.open(tema.recurso("icono.ico")), size=(60, 60))
+        ctk.CTkLabel(marca, text="", image=icono).grid(row=0, column=0, rowspan=2, padx=(0, 14))
+        ctk.CTkLabel(marca, text="Cenit", font=tema.titulo(30), text_color=tema.CREMA).grid(row=0, column=1, sticky="sw")
+        ctk.CTkLabel(marca, text="El día sin sombra", font=tema.texto(16), text_color=tema.NIEBLA).grid(
+            row=1, column=1, sticky="nw"
         )
-        self.depto_menu.pack(padx=20, pady=(0, 12))
 
-        ctk.CTkLabel(
-            sidebar, text="Municipio", font=ctk.CTkFont(size=13, weight="bold")
-        ).pack(padx=20, pady=(0, 4), anchor="w")
-        self.city_menu = ctk.CTkOptionMenu(
-            sidebar, values=["—"], command=self._on_city_change, width=220
+        self.depto_menu = self._menu(lado, "Departamento", lugares.NOMBRES_DEPARTAMENTOS, self._on_depto_change)
+        self.city_menu = self._menu(lado, "Municipio", ["—"], self._on_city_change)
+
+        # Solo aparece al elegir "Otras coordenadas"
+        self.custom_frame = ctk.CTkFrame(lado, fg_color="transparent")
+        self.lat_entry = self._casilla("Latitud", "4,7110")
+        self.lon_entry = self._casilla("Longitud", "-74,0721")
+        ctk.CTkButton(
+            self.custom_frame, text="Calcular", command=self._calcular, height=42, corner_radius=12,
+            font=tema.texto(16, True), fg_color=tema.ORO, hover_color="#d1a02a", text_color=tema.TINTA,
+        ).pack(fill="x", pady=(8, 0))
+
+        self.error_label = ctk.CTkLabel(
+            lado, text="", font=tema.texto(14), text_color="#ffb199", wraplength=222, justify="left"
         )
-        self.city_menu.pack(padx=20, pady=(0, 16))
+        self.error_label.pack(padx=24, pady=(8, 0), anchor="w")
 
-        self.custom_frame = ctk.CTkFrame(sidebar, fg_color="transparent")
-        ctk.CTkLabel(self.custom_frame, text="Latitud").pack(anchor="w")
-        self.lat_entry = ctk.CTkEntry(self.custom_frame, placeholder_text="ej. 4.7110")
-        self.lat_entry.pack(fill="x", pady=(0, 8))
-        ctk.CTkLabel(self.custom_frame, text="Longitud").pack(anchor="w")
-        self.lon_entry = ctk.CTkEntry(self.custom_frame, placeholder_text="ej. -74.0721")
-        self.lon_entry.pack(fill="x")
-
-        self.calc_button = ctk.CTkButton(sidebar, text="Calcular", command=self._calcular)
-        self.calc_button.pack(padx=20, pady=(20, 8), fill="x")
-
-        self.globe_button = ctk.CTkButton(
-            sidebar,
-            text="🌍 Simulador 3D",
-            fg_color="#3a7d44",
-            hover_color="#2e6236",
-            command=self._abrir_simulador,
+    def _menu(self, padre, nombre, valores, al_cambiar):
+        ctk.CTkLabel(padre, text=nombre, font=tema.texto(15, True), text_color=tema.CREMA).pack(
+            padx=24, pady=(0, 4), anchor="w"
         )
-        self.globe_button.pack(padx=20, pady=(0, 8), fill="x")
+        menu = ctk.CTkOptionMenu(
+            padre, values=valores, command=al_cambiar, width=222, height=42, corner_radius=12,
+            font=tema.texto(16), dropdown_font=tema.texto(15), dynamic_resizing=False,
+            fg_color="#22388f", button_color="#22388f", button_hover_color="#2c49ad", text_color=tema.CREMA,
+            dropdown_fg_color=tema.PAPEL, dropdown_text_color=tema.TINTA, dropdown_hover_color="#e9e1cb",
+        )
+        menu.pack(padx=24, pady=(0, 14))
+        return menu
 
-        self.error_label = ctk.CTkLabel(sidebar, text="", text_color="#e06c75", wraplength=220)
-        self.error_label.pack(padx=20, pady=(0, 10))
-
+    def _casilla(self, nombre, ejemplo):
         ctk.CTkLabel(
-            sidebar,
-            text=(
-                "El paso cenital solo ocurre\n"
-                "entre los trópicos: cualquier\n"
-                "punto de Colombia lo vive\n"
-                "dos veces al año."
-            ),
-            font=ctk.CTkFont(size=11),
-            text_color="gray60",
-            justify="left",
-        ).pack(padx=20, pady=(30, 0), anchor="w", side="bottom")
+            self.custom_frame, text=nombre, font=tema.texto(15, True), text_color=tema.CREMA
+        ).pack(anchor="w", pady=(0, 2))
+        casilla = ctk.CTkEntry(
+            self.custom_frame, placeholder_text=f"Por ejemplo, {ejemplo}", height=40, corner_radius=12,
+            font=tema.texto(16), fg_color=tema.PAPEL, text_color=tema.TINTA, border_width=0,
+        )
+        casilla.pack(fill="x", pady=(0, 10))
+        casilla.bind("<Return>", lambda _e: self._calcular())
+        return casilla
 
-    def _on_depto_change(self, departamento):
-        """Al cambiar de departamento, recargamos su lista de municipios."""
+    def _mostrar_municipios(self, departamento, elegido=None):
         if departamento == lugares.PERSONALIZADO:
             self.city_menu.configure(values=["—"], state="disabled")
             self.city_menu.set("—")
-            self.custom_frame.pack(padx=20, pady=(0, 12), fill="x")
+            self.custom_frame.pack(padx=24, pady=(0, 0), fill="x", before=self.error_label)
             return
-
         self.custom_frame.pack_forget()
         municipios = lugares.municipios(departamento)
         self.city_menu.configure(values=municipios, state="normal")
-        self.city_menu.set(municipios[0])
+        self.city_menu.set(elegido or municipios[0])
+
+    def _on_depto_change(self, departamento):
+        self._mostrar_municipios(departamento)
+        self.error_label.configure(text="")
+        if departamento != lugares.PERSONALIZADO:
+            self._calcular()
 
     def _on_city_change(self, _seleccion):
-        pass
+        self._calcular()
 
     # ------------------------------------------------------------- main --
 
     def _build_main(self):
-        container = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        container.grid(row=0, column=1, sticky="nsew", padx=20, pady=20)
-        container.grid_columnconfigure(0, weight=1)
-        container.grid_columnconfigure(1, weight=1)
-
-        # Header
-        self.header_label = ctk.CTkLabel(
-            container, text="", font=ctk.CTkFont(size=22, weight="bold"), anchor="w"
+        caja = ctk.CTkScrollableFrame(
+            self, fg_color="transparent", corner_radius=0,
+            scrollbar_button_color=tema.LINEA, scrollbar_button_hover_color="#bfb28f",
         )
-        self.header_label.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 4))
-        self.subheader_label = ctk.CTkLabel(
-            container, text="", font=ctk.CTkFont(size=13), text_color="gray70", anchor="w"
+        caja.grid(row=0, column=1, sticky="nsew", padx=(20, 6), pady=(20, 0))
+        caja.grid_columnconfigure((0, 1), weight=1, uniform="mitad")
+
+        # La respuesta: cuánto falta
+        portada = ctk.CTkFrame(caja, corner_radius=20, fg_color=tema.CIELO, height=300)
+        portada.grid(row=0, column=0, columnspan=2, sticky="ew", padx=(0, 14), pady=(0, 16))
+        portada.grid_propagate(False)
+        portada.grid_columnconfigure(0, weight=1)
+        portada.grid_rowconfigure((0, 6), weight=1)
+        self.header_label = self._linea(portada, 1, tema.texto(18, True), tema.CREMA)
+        self._linea(portada, 2, tema.titulo(26), tema.CREMA).configure(text="Tu sombra desaparece en")
+        self.days_label = self._linea(portada, 3, tema.titulo(62), tema.SOL)
+        self.next_date_label = self._linea(portada, 4, tema.texto(18, True), tema.CREMA)
+        self.countdown_label = self._linea(portada, 5, tema.texto(17), tema.CREMA)
+        dibujo = ctk.CTkImage(tema.esquinas(Image.open(tema.recurso("plaza.jpg")), 48), size=(398, 299))
+        ilustracion = ctk.CTkLabel(portada, text="", image=dibujo)
+        ilustracion.grid(row=0, column=1, rowspan=7, sticky="ne")
+        # En una ventana angosta el dibujo le quitaría el sitio al texto.
+        portada.bind(
+            "<Configure>",
+            lambda e: ilustracion.grid() if e.width / portada._get_widget_scaling() > 780 else ilustracion.grid_remove(),
+            add="+",
         )
-        self.subheader_label.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 16))
 
-        # Countdown card
-        countdown_card = ctk.CTkFrame(container, corner_radius=14)
-        countdown_card.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 16))
-        ctk.CTkLabel(
-            countdown_card, text="Próximo paso cenital", font=ctk.CTkFont(size=14, weight="bold")
-        ).pack(pady=(16, 2))
-        self.next_date_label = ctk.CTkLabel(countdown_card, text="—", font=ctk.CTkFont(size=15))
-        self.next_date_label.pack()
-        self.countdown_label = ctk.CTkLabel(
-            countdown_card, text="—", font=ctk.CTkFont(size=34, weight="bold"), text_color="#f5b942"
+        # Los dos próximos pasos
+        pasos = self._tarjeta(caja, "Dos veces al año", row=1, column=0, padx=(0, 8))
+        self.passage_labels = []
+        fila = ctk.CTkFrame(pasos, fg_color="transparent")
+        fila.pack(fill="x", padx=20)
+        for i in (0, 1):
+            fila.grid_columnconfigure(i, weight=1)
+            fecha = ctk.CTkLabel(fila, text="—", font=tema.titulo(22), text_color=tema.TEJA if i == 0 else tema.TINTA, anchor="w")
+            fecha.grid(row=0, column=i, sticky="ew")
+            detalle = ctk.CTkLabel(fila, text="", font=tema.texto(15), text_color=tema.SUAVE, justify="left", anchor="w")
+            detalle.grid(row=1, column=i, sticky="ew")
+            self.passage_labels.append((fecha, detalle))
+        self.passages_text = self._parrafo(pasos, (14, 20))
+
+        datos = self._tarjeta(caja, "Dónde estás", row=1, column=1, padx=(8, 14))
+        self.facts_text = self._parrafo(datos, (0, 20))
+
+        # Cuánto mide la sombra a lo largo del día
+        curva = self._tarjeta(caja, "Tu sombra a lo largo del día", row=2, column=0, columnspan=2, padx=(0, 14))
+        self._parrafo(curva, (0, 4)).configure(
+            text=f"Lo que mide la sombra de una persona de {coma(ALTURA, 2)} m, hoy y el día del paso cenital."
         )
-        self.countdown_label.pack(pady=(6, 18))
-
-        # Both passages card
-        passages_card = ctk.CTkFrame(container, corner_radius=14)
-        passages_card.grid(row=3, column=0, sticky="nsew", padx=(0, 8), pady=(0, 16))
-        ctk.CTkLabel(
-            passages_card, text="Los dos pasos del año", font=ctk.CTkFont(size=14, weight="bold")
-        ).pack(padx=16, pady=(16, 8), anchor="w")
-        self.passages_text = ctk.CTkLabel(
-            passages_card, text="—", font=ctk.CTkFont(size=13), justify="left", anchor="w"
-        )
-        self.passages_text.pack(padx=16, pady=(0, 16), anchor="w")
-
-        # Curious facts card
-        facts_card = ctk.CTkFrame(container, corner_radius=14)
-        facts_card.grid(row=3, column=1, sticky="nsew", padx=(8, 0), pady=(0, 16))
-        ctk.CTkLabel(
-            facts_card, text="Datos curiosos", font=ctk.CTkFont(size=14, weight="bold")
-        ).pack(padx=16, pady=(16, 8), anchor="w")
-        self.facts_text = ctk.CTkLabel(
-            facts_card, text="—", font=ctk.CTkFont(size=13), justify="left", anchor="w", wraplength=380
-        )
-        self.facts_text.pack(padx=16, pady=(0, 16), anchor="w")
-
-        # Shadow chart card
-        chart_card = ctk.CTkFrame(container, corner_radius=14)
-        chart_card.grid(row=4, column=0, columnspan=2, sticky="nsew", pady=(0, 4))
-        ctk.CTkLabel(
-            chart_card,
-            text="Sombra de un objeto de 1.7 m a lo largo del día",
-            font=ctk.CTkFont(size=14, weight="bold"),
-        ).pack(padx=16, pady=(16, 4), anchor="w")
-        ctk.CTkLabel(
-            chart_card,
-            text="Comparación entre hoy y el día del próximo paso cenital",
-            font=ctk.CTkFont(size=12),
-            text_color="gray70",
-        ).pack(padx=16, pady=(0, 8), anchor="w")
-
-        self.figure = Figure(figsize=(8, 3.4), dpi=100, facecolor="#242424")
+        self.figure = Figure(figsize=(8, 3.3), dpi=100, facecolor=tema.PAPEL)
         self.ax = self.figure.add_subplot(111)
-        self.canvas = FigureCanvasTkAgg(self.figure, master=chart_card)
-        self.canvas.get_tk_widget().pack(padx=12, pady=(0, 16), fill="both", expand=True)
+        self.canvas = FigureCanvasTkAgg(self.figure, master=curva)
+        self.canvas.get_tk_widget().pack(padx=14, pady=(0, 16), fill="both", expand=True)
 
         # Brújula: hacia dónde apunta la sombra
-        compass_card = ctk.CTkFrame(container, corner_radius=14)
-        compass_card.grid(row=5, column=0, columnspan=2, sticky="nsew", pady=(16, 4))
-        compass_card.grid_columnconfigure(1, weight=1)
-
-        ctk.CTkLabel(
-            compass_card,
-            text="Hacia dónde apunta la sombra",
-            font=ctk.CTkFont(size=14, weight="bold"),
-        ).grid(row=0, column=0, columnspan=2, padx=16, pady=(16, 4), sticky="w")
-        ctk.CTkLabel(
-            compass_card,
-            text="El cielo visto desde arriba: el centro es el cenit y el borde, el horizonte",
-            font=ctk.CTkFont(size=12),
-            text_color="gray70",
-        ).grid(row=1, column=0, columnspan=2, padx=16, pady=(0, 8), sticky="w")
-
-        self.compass_figure = Figure(figsize=(4.1, 4.1), dpi=100, facecolor="#242424")
+        brujula = self._tarjeta(caja, "Hacia dónde apunta", row=3, column=0, columnspan=2, padx=(0, 14))
+        self._parrafo(brujula, (0, 8)).configure(
+            text="El cielo visto desde el piso: el centro es el cenit y el borde, el horizonte."
+        )
+        fila = ctk.CTkFrame(brujula, fg_color="transparent")
+        fila.pack(fill="both", expand=True, padx=14, pady=(0, 16))
+        fila.grid_columnconfigure(1, weight=1)
+        self.compass_figure = Figure(figsize=(4.1, 4.1), dpi=100, facecolor=tema.PAPEL)
         self.compass_ax = self.compass_figure.add_subplot(111, projection="polar")
-        self.compass_canvas = FigureCanvasTkAgg(self.compass_figure, master=compass_card)
-        self.compass_canvas.get_tk_widget().grid(
-            row=2, column=0, padx=(12, 4), pady=(0, 16), sticky="nsew"
-        )
-
+        self.compass_canvas = FigureCanvasTkAgg(self.compass_figure, master=fila)
+        self.compass_canvas.get_tk_widget().grid(row=0, column=0, sticky="nsew")
         self.compass_text = ctk.CTkLabel(
-            compass_card,
-            text="—",
-            font=ctk.CTkFont(size=13),
-            justify="left",
-            anchor="nw",
-            wraplength=420,
+            fila, text="—", font=tema.texto(16), text_color=tema.TINTA, justify="left", anchor="w", wraplength=380
         )
-        self.compass_text.grid(row=2, column=1, padx=(8, 20), pady=(0, 16), sticky="nsew")
+        self.compass_text.grid(row=0, column=1, padx=(16, 14), sticky="ew")
+
+    def _linea(self, padre, fila, letra, color):
+        rotulo = ctk.CTkLabel(padre, text="", font=letra, text_color=color, anchor="w")
+        rotulo.grid(row=fila, column=0, sticky="w", padx=(30, 0))
+        return rotulo
+
+    def _tarjeta(self, padre, nombre, **sitio):
+        tarjeta = ctk.CTkFrame(padre, corner_radius=20, fg_color=tema.PAPEL, border_width=1, border_color=tema.LINEA)
+        tarjeta.grid(sticky="nsew", pady=(0, 16), **sitio)
+        ctk.CTkLabel(tarjeta, text=nombre, font=tema.titulo(20), text_color=tema.TINTA).pack(
+            padx=20, pady=(18, 8), anchor="w"
+        )
+        return tarjeta
+
+    def _parrafo(self, padre, espacio):
+        """Texto corrido que se acomoda al ancho de su tarjeta."""
+        rotulo = ctk.CTkLabel(padre, text="", font=tema.texto(16), text_color=tema.TINTA, justify="left", anchor="w")
+        rotulo.pack(padx=20, pady=espacio, fill="x")
+        padre.bind(
+            "<Configure>",
+            lambda e, r=rotulo: r.configure(wraplength=max(200, e.width / r._get_widget_scaling() - 44)),
+            add="+",
+        )
+        return rotulo
 
     # --------------------------------------------------------------- logic --
 
@@ -268,14 +298,14 @@ class CenitApp(ctk.CTk):
                 lat = float(self.lat_entry.get().replace(",", "."))
                 lon = float(self.lon_entry.get().replace(",", "."))
             except ValueError:
-                self.error_label.configure(text="Ingresa latitud y longitud válidas.")
+                self.error_label.configure(text="Escribe la latitud y la longitud en grados.")
                 return
             if not (-4.5 <= lat <= 13.5 and -82 <= lon <= -66):
                 self.error_label.configure(
-                    text="Esas coordenadas parecen estar fuera de Colombia."
+                    text="Esas coordenadas quedan fuera de Colombia."
                 )
                 return
-            name = f"Coordenadas personalizadas ({lat:.4f}, {lon:.4f})"
+            name = f"{coma(lat, 4)}°, {coma(lon, 4)}°"
         else:
             municipio = self.city_menu.get()
             coords = lugares.coordenadas(departamento, municipio)
@@ -283,14 +313,12 @@ class CenitApp(ctk.CTk):
                 self.error_label.configure(text="Elige un municipio de la lista.")
                 return
             lat, lon = coords
-            name = f"{municipio}, {departamento}"
+            name = departamento if departamento == "Bogotá D.C." else f"{municipio}, {departamento}"
+            recordar(departamento, municipio)
 
         self.lat, self.lon, self.location_name = lat, lon, name
 
-        now_utc = datetime.now(solar.COLOMBIA_TZ).astimezone()
-        this_year = now_utc.year
-        self.passages_this_year = zenith.find_zenith_passages(lat, lon, this_year)
-        self.next_passage = zenith.next_zenith_passage(lat, lon, now_utc)
+        self.next_passage = zenith.next_zenith_passage(lat, lon, datetime.now(solar.COLOMBIA_TZ))
 
         self._update_header()
         self._update_passages_panel()
@@ -300,49 +328,37 @@ class CenitApp(ctk.CTk):
         self._start_countdown()
 
     def _update_header(self):
-        self.header_label.configure(text=f"📍 {self.location_name}")
-        self.subheader_label.configure(
-            text=f"Latitud {self.lat:.4f}°, longitud {self.lon:.4f}°"
-        )
+        self.header_label.configure(text=self.location_name)
 
     def _update_passages_panel(self):
-        if not self.passages_this_year:
-            self.passages_text.configure(
-                text="Esta ubicación está fuera de la franja tropical: el sol nunca\n"
-                "llega a pasar exactamente por el cenit aquí."
-            )
-            return
+        primero = self.next_passage
+        segundo = zenith.next_zenith_passage(self.lat, self.lon, primero + timedelta(days=1))
+        for (fecha, detalle), paso in zip(self.passage_labels, (primero, segundo)):
+            local = paso.astimezone(solar.COLOMBIA_TZ)
+            fecha.configure(text=f"{local.day} {fechas.MESES_CORTOS[local.month - 1]} {local.year}")
+            detalle.configure(text=f"{fechas.dia_semana(local)}\n{fechas.solo_hora(local)}")
 
-        etiquetas = ["Primer paso (sol subiendo hacia junio)", "Segundo paso (sol bajando hacia diciembre)"]
-        lineas = []
-        for etiqueta, p in zip(etiquetas, self.passages_this_year):
-            local = p.astimezone(solar.COLOMBIA_TZ)
-            lineas.append(f"{etiqueta}:\n  {fechas.completa(local)}")
-
-        if len(self.passages_this_year) == 2:
-            dias = (self.passages_this_year[1] - self.passages_this_year[0]).days
-            lineas.append(f"\nDiferencia entre ambos: {dias} días.")
-
-        self.passages_text.configure(text="\n".join(lineas))
+        # Entre el paso de la primera mitad del año y el de la segunda, el sol
+        # del mediodía queda al norte; el resto del año, al sur.
+        subida, bajada = sorted(
+            (p.astimezone(solar.COLOMBIA_TZ) for p in (primero, segundo)), key=lambda p: p.month
+        )
+        self.passages_text.configure(
+            text=f"Entre el {fechas.dia_mes(subida)} y el {fechas.dia_mes(bajada)}, el sol del mediodía "
+            "pasa al norte. El resto del año pasa al sur. Tu sombra desaparece los dos días en que cambia de lado."
+        )
 
     def _update_facts_panel(self):
-        dist_ecuador = abs(self.lat) * KM_POR_GRADO
+        distancia = f"{abs(self.lat) * KM_POR_GRADO:.0f}"
         hemisferio = "norte" if self.lat >= 0 else "sur"
-
-        facts = [
-            f"• Estás a ~{dist_ecuador:.0f} km del ecuador, en el hemisferio {hemisferio}.",
-            f"• Solo el {DIAS_ENTRE_TROPICOS_PCT}% de la superficie terrestre está entre los "
-            "trópicos y puede vivir este fenómeno; el resto del planeta nunca ve el sol "
-            "exactamente en su cenit.",
-            "• Durante el paso cenital, un poste o una persona de pie no proyecta ninguna "
-            "sombra al mediodía solar, por unos segundos.",
-            "• Culturas prehispánicas de los Andes usaban columnas y pozos verticales "
-            "(gnómones) para detectar este momento y ajustar calendarios agrícolas y "
-            "ceremoniales.",
-            "• Cerca del ecuador el crepúsculo es corto y casi constante todo el año "
-            "(~20 minutos), porque el sol sube y baja casi perpendicular al horizonte.",
-        ]
-        self.facts_text.configure(text="\n\n".join(facts))
+        self.facts_text.configure(
+            text=f"A {distancia} km del ecuador, en el hemisferio {hemisferio}. "
+            f"Latitud {coma(self.lat, 2)}°, longitud {coma(self.lon, 2)}°.\n\n"
+            "Colombia entera está entre los trópicos. En el 60 % del planeta que queda por fuera, "
+            "el sol nunca llega al cenit.\n\n"
+            "En los Andes, siglos atrás, columnas y pozos verticales servían para reconocer este día "
+            "y ajustar los calendarios."
+        )
 
     def _update_chart(self):
         self.ax.clear()
@@ -352,20 +368,31 @@ class CenitApp(ctk.CTk):
         if self.next_passage:
             target_date = self.next_passage.astimezone(solar.COLOMBIA_TZ).date()
 
-        self._plot_shadow_curve(today, label="Hoy", color="#5aa9e6")
+        self._plot_shadow_curve(today, label="Hoy", color=tema.CIELO)
         if target_date and target_date != today:
-            self._plot_shadow_curve(target_date, label="Día del paso cenital", color="#f5b942")
+            self._plot_shadow_curve(target_date, label="Día del paso cenital", color=tema.ORO_HONDO)
 
         self.ax.set_ylim(0, 5)
-        self.ax.set_xlabel("Hora local", color="white")
-        self.ax.set_ylabel("Longitud de sombra (m)", color="white")
-        self.ax.tick_params(colors="white")
-        self.ax.set_facecolor("#242424")
-        for spine in self.ax.spines.values():
-            spine.set_color("gray")
-        legend = self.ax.legend(facecolor="#242424", labelcolor="white", loc="upper right")
+        self.ax.set_xlim(6, 18)
+        self.ax.set_xticks(range(6, 19, 2))
+        self.ax.set_xticklabels([f"{h % 12 or 12} {'a' if h < 12 else 'p'}. m." for h in range(6, 19, 2)])
+        self.ax.set_yticks(range(0, 6))
+        self.ax.set_yticklabels([f"{m} m" for m in range(0, 6)])
+        self._vestir(self.ax)
+        self.ax.grid(axis="y", color=tema.LINEA, linewidth=0.8)
+        for borde in ("top", "left", "right"):
+            self.ax.spines[borde].set_visible(False)
+        self.ax.spines["bottom"].set_color(tema.LINEA)
+        self.ax.legend(loc="upper center", ncol=2, frameon=False, prop={"family": tema.TEXTO, "size": 12}, labelcolor=tema.TINTA)
         self.figure.tight_layout()
         self.canvas.draw()
+
+    def _vestir(self, ax):
+        """Letra y colores de la app en los ejes de una gráfica."""
+        ax.set_facecolor(tema.PAPEL)
+        ax.tick_params(length=0, pad=7)
+        for rotulo in ax.get_xticklabels() + ax.get_yticklabels():
+            rotulo.set(family=tema.TEXTO, fontsize=12, color=tema.SUAVE)
 
     def _plot_shadow_curve(self, day, label, color):
         hours, shadows = [], []
@@ -374,11 +401,11 @@ class CenitApp(ctk.CTk):
                 minutes=minute
             )
             elev = solar.solar_elevation(local_dt, self.lat, self.lon)
-            length = solar.shadow_length(1.7, elev)
+            length = solar.shadow_length(ALTURA, elev)
             hours.append(minute / 60)
             shadows.append(min(length, 5) if length is not None else None)
 
-        self.ax.plot(hours, shadows, label=label, color=color, linewidth=2)
+        self.ax.plot(hours, shadows, label=label, color=color, linewidth=2.5)
 
     # ------------------------------------------------------------ brújula --
 
@@ -395,14 +422,16 @@ class CenitApp(ctk.CTk):
 
         ax.set_theta_zero_location("N")
         ax.set_theta_direction(-1)  # como una brújula: el este a la derecha
-        ax.set_facecolor("#242424")
         ax.set_ylim(0, 90)
         ax.set_yticks([30, 60, 90])
         ax.set_yticklabels([])  # los anillos se explican en el subtítulo
         ax.set_xticks([math.radians(grados) for grados in (0, 90, 180, 270)])
         ax.set_xticklabels(["N", "E", "S", "O"])
-        ax.tick_params(colors="white")
-        ax.grid(color="#4a4a4a", linewidth=0.6)
+        self._vestir(ax)
+        for rotulo in ax.get_xticklabels():
+            rotulo.set(fontsize=15, weight="bold", color=tema.TEJA)
+        ax.spines["polar"].set(color=tema.TEJA, linewidth=2.5)
+        ax.grid(color=tema.LINEA, linewidth=0.8)
 
         hoy = datetime.now(solar.COLOMBIA_TZ).date()
         dia_paso = None
@@ -412,15 +441,15 @@ class CenitApp(ctk.CTk):
         # El cenit es el centro exacto. Sin marcarlo, que la curva del día del
         # paso pase justo por ahí —que es TODA la historia— no se ve: cerca del
         # cenit el azimut se dispara y el trazo se vuelve una espiga finísima.
-        ax.plot([0], [0], marker="+", markersize=13, color="gray", zorder=2)
+        ax.plot([0], [0], marker="+", markersize=13, color=tema.SUAVE, zorder=2)
 
-        cima_hoy = self._plot_sun_track(hoy, "Hoy", "#5aa9e6")
+        cima_hoy = self._plot_sun_track(hoy, "Hoy", tema.CIELO)
         if dia_paso and dia_paso != hoy:
-            cima_paso = self._plot_sun_track(dia_paso, "Día del paso", "#f5b942")
+            cima_paso = self._plot_sun_track(dia_paso, "Día del paso", tema.ORO_HONDO)
             # Lo más alto que llega el sol ese día: encima del cenit, o casi.
             ax.plot(
                 [cima_paso[0]], [cima_paso[1]],
-                marker="o", markersize=9, color="#f5b942", zorder=6,
+                marker="o", markersize=9, color=tema.ORO_HONDO, zorder=6,
             )
 
         # Aguja de la sombra al mediodía de hoy, del centro al borde.
@@ -432,20 +461,20 @@ class CenitApp(ctk.CTk):
             "",
             xy=(math.radians(azimut_sombra), 88),
             xytext=(0, 0),
-            arrowprops=dict(arrowstyle="-|>", color="#e06c75", linewidth=2),
+            arrowprops=dict(arrowstyle="-|>", color=tema.TINTA, linewidth=2),
         )
         ax.plot(
             [cima_hoy[0]], [cima_hoy[1]],
-            marker="o", markersize=10, color="#ffe27a", zorder=6,
+            marker="o", markersize=11, color=tema.ORO, markeredgecolor=tema.PAPEL, markeredgewidth=2, zorder=6,
         )
 
         ax.legend(
-            facecolor="#242424",
-            labelcolor="white",
+            frameon=False,
+            labelcolor=tema.TINTA,
             loc="lower center",
-            bbox_to_anchor=(0.5, -0.22),
+            bbox_to_anchor=(0.5, -0.24),
             ncol=2,
-            fontsize=9,
+            prop={"family": tema.TEXTO, "size": 12},
         )
         self.compass_figure.tight_layout()
         self.compass_canvas.draw()
@@ -481,7 +510,7 @@ class CenitApp(ctk.CTk):
                 [t for t, _ in tramo],
                 [r for _, r in tramo],
                 color=color,
-                linewidth=2,
+                linewidth=2.5,
                 # Una sola entrada en la leyenda por día, no una por tramo.
                 label=label if indice == 0 else "_nolegend_",
             )
@@ -502,34 +531,23 @@ class CenitApp(ctk.CTk):
             return
 
         local = solar.solar_noon_utc(hoy, self.lon).astimezone(solar.COLOMBIA_TZ)
-        largo = solar.shadow_length(1.7, elevacion)
-
-        lineas = [
-            "Hoy, al mediodía solar (%s), el sol queda al %s: se pasa de largo "
-            "sin llegar al cenit por %.1f°." % (fechas.solo_hora(local), rumbo(azimut), 90 - elevacion),
-            "",
-            "Tu sombra apunta al %s y mide %.2f m si medís 1.70 m." % (rumbo(azimut_sombra), largo),
-        ]
-
+        largo = solar.shadow_length(ALTURA, elevacion)
+        texto = (
+            f"Hoy, a las {fechas.solo_hora(local)}, el sol llega a su punto más alto y le faltan "
+            f"{coma(90 - elevacion, 1)}° para el cenit. Queda al {rumbo(azimut)}.\n\n"
+            f"La flecha es tu sombra a esa hora: apunta al {rumbo(azimut_sombra)} y mide {coma(largo, 2)} m."
+        )
         if self.next_passage:
             paso = self.next_passage.astimezone(solar.COLOMBIA_TZ)
-            siguiente = zenith.next_zenith_passage(
-                self.lat, self.lon, self.next_passage + timedelta(days=1)
+            siguiente = zenith.next_zenith_passage(self.lat, self.lon, self.next_passage + timedelta(days=1))
+            texto += (
+                f"\n\nEl {fechas.dia_mes(paso)} se da la vuelta. Desde ahí, la sombra del mediodía apunta al "
+                f"{rumbo((azimut_sombra + 180) % 360)}"
             )
-            lineas += [
-                "",
-                "El %s, el día del paso cenital, se dará vuelta: a partir de ahí "
-                "la sombra del mediodía apuntará al %s"
-                % (fechas.dia_mes_anio(paso), rumbo((azimut_sombra + 180) % 360)),
-            ]
             if siguiente:
-                lineas[-1] += " hasta el %s." % fechas.dia_mes_anio(
-                    siguiente.astimezone(solar.COLOMBIA_TZ)
-                )
-            else:
-                lineas[-1] += "."
-
-        self.compass_text.configure(text="\n".join(lineas))
+                texto += f" hasta el {fechas.dia_mes(siguiente.astimezone(solar.COLOMBIA_TZ))}"
+            texto += "."
+        self.compass_text.configure(text=texto)
 
     def _abrir_simulador(self):
         if self.lat is None:
@@ -546,37 +564,54 @@ class CenitApp(ctk.CTk):
         self._tick_countdown()
 
     def _tick_countdown(self):
-        if self.next_passage is None:
-            self.countdown_label.configure(text="No aplica")
-            self.next_date_label.configure(text="")
+        ahora = datetime.now(solar.COLOMBIA_TZ)
+        falta = self.next_passage - ahora
+        if falta.total_seconds() <= -SEGUNDOS_AVISO_PASO:
+            # Ya pasó hace rato: se busca el siguiente. Sin esto la cuenta se
+            # quedaba clavada en "Es ahora" hasta que el usuario cambiara de
+            # municipio, y es justo el día del paso cuando la gente la abre.
+            self._calcular()
             return
 
         local = self.next_passage.astimezone(solar.COLOMBIA_TZ)
-        self.next_date_label.configure(text=f"{fechas.completa(local)} (hora Colombia)")
-
-        ahora = datetime.now(solar.COLOMBIA_TZ)
-        remaining = self.next_passage - ahora
-        if remaining.total_seconds() <= -SEGUNDOS_AVISO_PASO:
-            # Ya pasó hace rato: se busca el siguiente. Sin esto la cuenta se
-            # quedaba clavada en "¡Es ahora!" hasta que el usuario volviera a
-            # pulsar Calcular, y es justo el día del paso cuando la gente abre
-            # la aplicación.
-            self.next_passage = zenith.next_zenith_passage(self.lat, self.lon, ahora)
-            self.countdown_job = self.after(1000, self._tick_countdown)
-            return
-        if remaining.total_seconds() <= 0:
-            self.countdown_label.configure(text="¡Es ahora!")
+        self.next_date_label.configure(
+            text=f"El {fechas.dia_semana(local)} {fechas.dia_mes(local)} a las {fechas.solo_hora(local)}"
+        )
+        if falta.total_seconds() <= 0:
+            self.days_label.configure(text="Es ahora")
+            self.countdown_label.configure(text="Sal a mirar tu sombra.")
         else:
-            days = remaining.days
-            hours, rem = divmod(remaining.seconds, 3600)
-            minutes, seconds = divmod(rem, 60)
+            horas, resto = divmod(falta.seconds, 3600)
+            minutos, segundos = divmod(resto, 60)
+            for cantidad, uno, varios in (
+                (falta.days, "día", "días"), (horas, "hora", "horas"), (minutos, "minuto", "minutos"), (segundos, "segundo", "segundos"),
+            ):
+                if cantidad:
+                    self.days_label.configure(text=f"{cantidad} {uno if cantidad == 1 else varios}")
+                    break
             self.countdown_label.configure(
-                text=f"{days}d {hours:02d}h {minutes:02d}m {seconds:02d}s"
+                text=f"Faltan {falta.days} d {horas:02d} h {minutos:02d} min {segundos:02d} s"
             )
-
         self.countdown_job = self.after(1000, self._tick_countdown)
 
 
+def revisar(app):
+    """Recorre la app entera y la cierra. Lo usa CI con el ejecutable ya armado.
+
+    Se hace por fuera de mainloop a propósito: ahí dentro Tk se traga los
+    errores y la app parecería sana.
+    """
+    for departamento in lugares.DEPARTAMENTOS:
+        app.depto_menu.set(departamento)
+        app._on_depto_change(departamento)
+        app.update()
+    mapsim.build_globe_figure(app.lat, app.lon, app.location_name, app.next_passage).to_html()
+    app.destroy()
+
+
 if __name__ == "__main__":
-    app = CenitApp()
-    app.mainloop()
+    ventana = CenitApp()
+    if "--revisar" in sys.argv:
+        revisar(ventana)
+    else:
+        ventana.mainloop()
