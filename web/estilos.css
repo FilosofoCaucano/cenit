@@ -49,6 +49,8 @@ svg text { font-family: Atkinson, system-ui, sans-serif; }
   display: grid; place-items: center; padding: 0;
 }
 .redondo[hidden] { display: none; }
+.idioma { height: 44px; padding: 0 6px; font: inherit; font-weight: 700; color: inherit; background: none; border: 2px solid currentColor; border-radius: 12px; cursor: pointer; }
+.idioma option { color: #14231c; background: #fff; }
 .redondo svg { width: 20px; height: 20px; }
 :root[data-tema="claro"] .de-noche, :root[data-tema="oscuro"] .de-dia { display: none; }
 

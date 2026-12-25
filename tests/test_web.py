@@ -134,6 +134,40 @@ def test_el_archivo_de_calendario_trae_los_dos_dias(pagina):
     assert all(len(r.encode()) <= 75 for r in ics.split("\r\n")) and "\n" not in ics.replace("\r\n", "")
 
 
+def test_los_tres_idiomas_tienen_los_mismos_textos():
+    guion = """const fs=require("fs"),vm=require("vm"),nada=()=>{},e={setAttribute:nada};
+      const c={location:{search:""},localStorage:{getItem:nada},navigator:{language:"es"},URLSearchParams,document:{documentElement:e}};
+      vm.createContext(c);vm.runInContext(fs.readFileSync("idiomas.js","utf8"),c);
+      const forma=o=>Object.keys(o).map(k=>k+":"+(typeof o[k]==="object"?Object.keys(o[k]).length:typeof o[k])).sort();
+      console.log(JSON.stringify({f:Object.values(c.FRASES).map(forma),h:Object.values(c.FIJOS).map(forma),claves:Object.keys(c.FIJOS.en)}))"""
+    salida = subprocess.run(["node", "-e", guion], cwd=WEB, capture_output=True, text=True, encoding="utf-8", check=True)
+    d = json.loads(salida.stdout)
+    assert d["f"][0] == d["f"][1] == d["f"][2] and d["h"][0] == d["h"][1]
+    with open(os.path.join(WEB, "index.html"), encoding="utf-8") as f:
+        usadas = set(re.findall(r'data-t(?:-aria|-pista)?="(\w+)"', f.read()))
+    assert usadas | {"titulo", "resumen"} == set(d["claves"])
+
+
+@pytest.mark.parametrize("idioma, titulo, nota, frase", [
+    ("en", "Why it happens", "Your shadow disappeared", "On Monday 29 March at 12:"),
+    ("pt", "Por que acontece", "Sua sombra desapareceu", "Segunda-feira, 29 de março, às 12h"),
+])
+def test_habla_otros_idiomas(pagina, sitio, idioma, titulo, nota, frase):
+    pagina.select_option("#idioma", idioma)
+    pagina.wait_for_function("idioma => IDIOMA === idioma", arg=idioma)
+    assert pagina.inner_text(".porque h2") == titulo
+    assert nota in pagina.inner_text("#nota")
+    assert pagina.url.endswith("#cali")
+    assert pagina.evaluate("T.cuando(T.semana[1], T.larga(29, T.mesesLargo[2]), T.hora(12, '10'))").startswith(frase)
+    for ancho in (320, 390, 1366):
+        pagina.set_viewport_size({"width": ancho, "height": 800})
+        pagina.wait_for_timeout(200)
+        assert pagina.evaluate("document.documentElement.scrollWidth <= innerWidth"), ancho
+    assert "undefined" not in pagina.inner_text("body")
+    pagina.goto(sitio + "?lang=es#cali")
+    assert pagina.inner_text(".porque h2") == "Por qué pasa"
+
+
 # Lo que la app de Android le pone a la página, con las notificaciones de mentira
 COMO_APP = """
 window.puestos = JSON.parse(sessionStorage.puestos || '{}'); window.quitados = [];

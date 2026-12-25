@@ -33,15 +33,20 @@
 <body>
 
 <section class="cielo" id="cielo">
-  <svg class="escena" id="escena" role="img" aria-label="Una plaza colonial con una rosa de los vientos en el piso. En el centro, una persona con sombrero y ruana; su sombra se mueve con el sol."></svg>
+  <svg class="escena" id="escena" role="img" data-t-aria="escena" aria-label="Una plaza colonial con una rosa de los vientos en el piso. En el centro, una persona con sombrero y ruana; su sombra se mueve con el sol."></svg>
 
   <header class="barra" id="barra">
     <span class="marca">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.4 3.2 4.6-.6.6 4.6L28 13.6l-3.4 3.4-.6 4.6-4.6-.6L16 24.2 12.6 21l-4.6.6-.6-4.6L4 13.6l3.4-3.4.6-4.6 4.6.6z" fill="#e2b23c"/><circle cx="16" cy="13.6" r="5.6" fill="#fbdf78"/><path d="M15 25h2v5h-2z" fill="#fff6e2"/></svg>
       Cenit
     </span>
-    <a class="enlace solo-web" href="#llevar">Descargar</a>
-    <button class="redondo" id="tema" type="button" aria-label="Cambiar entre fondo claro y oscuro">
+    <a class="enlace solo-web" href="#llevar" data-t="descargar">Descargar</a>
+    <select class="idioma" id="idioma" data-t-aria="idioma" aria-label="Idioma">
+      <option value="es">ES</option>
+      <option value="en">EN</option>
+      <option value="pt">PT</option>
+    </select>
+    <button class="redondo" id="tema" type="button" data-t-aria="tema" aria-label="Cambiar entre fondo claro y oscuro">
       <svg class="de-dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
       <svg class="de-noche" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15.3a.6.6 0 0 0-.7-.8z"/></svg>
     </button>
@@ -51,7 +56,7 @@
     <button class="lugar" id="lugar" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
       <span id="lugarNombre">Bogotá D.C.</span>
-      <span class="cambiar">Cambiar</span>
+      <span class="cambiar" data-t="cambiar">Cambiar</span>
     </button>
     <h1><span id="antes">Tu sombra desaparece en</span> <b id="cuanto">…</b></h1>
     <p class="cuando" id="cuando"></p>
@@ -62,21 +67,21 @@
         <svg class="solo-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5"/></svg>
         <span id="avisoTxt">Guardar la fecha</span>
       </button>
-      <button class="boton hueco solo-web" id="compartir" type="button">Compartir</button>
+      <button class="boton hueco solo-web" id="compartir" type="button" data-t="compartir">Compartir</button>
     </div>
   </div>
 
   <div class="reloj" id="reloj">
-    <div class="fichas" role="group" aria-label="Qué día mostrar">
+    <div class="fichas" role="group" data-t-aria="queDia" aria-label="Qué día mostrar">
       <button type="button" id="fichaCenit" aria-pressed="true">Día sin sombra</button>
-      <button type="button" id="fichaHoy" aria-pressed="false">Hoy</button>
+      <button type="button" id="fichaHoy" aria-pressed="false" data-t="hoy">Hoy</button>
     </div>
-    <input type="range" id="hora" min="360" max="1080" value="720" step="1" aria-label="Hora del día">
-    <div class="extremos"><span>6 a. m.</span><span>Mueve el sol</span><span>6 p. m.</span></div>
+    <input type="range" id="hora" min="360" max="1080" value="720" step="1" data-t-aria="hora" aria-label="Hora del día">
+    <div class="extremos"><span data-t="seis">6 a. m.</span><span data-t="mueve">Mueve el sol</span><span data-t="dieciocho">6 p. m.</span></div>
     <dl class="lecturas">
-      <div><dt>Hora</dt><dd id="leeHora"></dd></div>
-      <div><dt>Altura del sol</dt><dd id="leeAltura"></dd></div>
-      <div><dt>Tu sombra</dt><dd id="leeSombra"></dd></div>
+      <div><dt data-t="leeHora">Hora</dt><dd id="leeHora"></dd></div>
+      <div><dt data-t="leeAltura">Altura del sol</dt><dd id="leeAltura"></dd></div>
+      <div><dt data-t="leeSombra">Tu sombra</dt><dd id="leeSombra"></dd></div>
     </dl>
     <p class="nota" id="nota" aria-live="polite"></p>
   </div>
@@ -85,91 +90,92 @@
 <main>
   <section class="tramo anio">
     <div class="columna">
-      <h2>Dos veces al año</h2>
+      <h2 data-t="dosVeces">Dos veces al año</h2>
       <p id="anioTxt"></p>
       <ul class="fechas" id="fechas"></ul>
     </div>
     <figure class="curva" id="curvaCaja">
-      <figcaption>Altura del sol a mediodía, día por día</figcaption>
-      <svg id="curva" role="img" aria-label="Curva de la altura del sol a mediodía durante los próximos doce meses. Toca los 90 grados en los dos días sin sombra."></svg>
+      <figcaption data-t="alturaDia">Altura del sol a mediodía, día por día</figcaption>
+      <svg id="curva" role="img" data-t-aria="curva" aria-label="Curva de la altura del sol a mediodía durante los próximos doce meses. Toca los 90 grados en los dos días sin sombra."></svg>
     </figure>
   </section>
 
   <section class="mundo">
     <div class="tramo">
-      <svg class="globo" id="globo" viewBox="0 0 440 440" role="img" aria-label="Globo terráqueo visto desde tu meridiano, con el punto donde el sol cae recto"></svg>
+      <svg class="globo" id="globo" viewBox="0 0 440 440" role="img" data-t-aria="globo" aria-label="Globo terráqueo visto desde tu meridiano, con el punto donde el sol cae recto"></svg>
       <div class="columna">
-        <h2>El sol sube y baja por el mapa</h2>
-        <p>A mediodía, el sol cae recto sobre un solo punto de la Tierra. En junio ese punto llega al trópico de Cáncer y en diciembre al de Capricornio. De ida y de vuelta pasa por tu casa.</p>
+        <h2 data-t="mapaTitulo">El sol sube y baja por el mapa</h2>
+        <p data-t="mapaTxt">A mediodía, el sol cae recto sobre un solo punto de la Tierra. En junio ese punto llega al trópico de Cáncer y en diciembre al de Capricornio. De ida y de vuelta pasa por tu casa.</p>
         <p class="nota" id="globoNota" aria-live="polite"></p>
-        <input type="range" id="dia" min="0" max="364" value="0" step="1" aria-label="Día del año">
+        <input type="range" id="dia" min="0" max="364" value="0" step="1" data-t-aria="diaAnio" aria-label="Día del año">
         <div class="extremos"><span id="diaIni"></span><span id="diaTxt"></span><span id="diaFin"></span></div>
-        <div class="fichas" role="group" aria-label="Ir a un día">
-          <button type="button" id="gHoy" aria-pressed="true">Hoy</button>
-          <button type="button" id="gCenit" aria-pressed="false">Tu día sin sombra</button>
+        <div class="fichas" role="group" data-t-aria="irDia" aria-label="Ir a un día">
+          <button type="button" id="gHoy" aria-pressed="true" data-t="hoy">Hoy</button>
+          <button type="button" id="gCenit" aria-pressed="false" data-t="tuDia">Tu día sin sombra</button>
         </div>
       </div>
     </div>
   </section>
 
   <section class="tramo porque">
-    <h2>Por qué pasa</h2>
+    <h2 data-t="porque">Por qué pasa</h2>
     <div class="tres">
       <article>
-        <h3>El cenit es lo que tienes encima</h3>
-        <p>Es el punto del cielo que queda recto sobre tu cabeza, a 90° del horizonte. Cuando el sol llega ahí, hay paso cenital. La palabra viene del árabe <i>samt ar-ra’s</i>, «el camino sobre la cabeza».</p>
+        <h3 data-t="p1t">El cenit es lo que tienes encima</h3>
+        <p data-t="p1">Es el punto del cielo que queda recto sobre tu cabeza, a 90° del horizonte. Cuando el sol llega ahí, hay paso cenital. La palabra viene del árabe <i>samt ar-ra’s</i>, «el camino sobre la cabeza».</p>
       </article>
       <article>
-        <h3>La sombra se mete bajo tus pies</h3>
-        <p>Casi siempre el sol pasa un poco al norte o al sur, y algo de sombra queda. Dos días al año pasa por el centro exacto: por unos instantes, ni tú ni un poste dan sombra.</p>
+        <h3 data-t="p2t">La sombra se mete bajo tus pies</h3>
+        <p data-t="p2">Casi siempre el sol pasa un poco al norte o al sur, y algo de sombra queda. Dos días al año pasa por el centro exacto: por unos instantes, ni tú ni un poste dan sombra.</p>
       </article>
       <article>
-        <h3>Solo se ve entre los trópicos</h3>
-        <p>Colombia entera está en esa franja. En Madrid, Nueva York o Buenos Aires no pasa nunca: allá siempre queda sombra, todos los días del año.</p>
+        <h3 data-t="p3t">Solo se ve entre los trópicos</h3>
+        <p data-t="p3">Colombia entera está en esa franja. En Madrid, Nueva York o Buenos Aires no pasa nunca: allá siempre queda sombra, todos los días del año.</p>
       </article>
     </div>
   </section>
 
   <section class="tramo llevar solo-web" id="llevar">
-    <h2>Llévala contigo</h2>
-    <p>Es gratis, no tiene publicidad y funciona sin internet. La de Android te avisa la noche anterior y el mismo día.</p>
+    <h2 data-t="llevar">Llévala contigo</h2>
+    <p data-t="llevarTxt">Es gratis, no tiene publicidad y funciona sin internet. La de Android te avisa la noche anterior y el mismo día.</p>
     <ul class="descargas">
-      <li><a href="https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-android.apk"><b>Android</b><span>APK para instalar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a></li>
-      <li><a href="https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-windows-x64.exe"><b>Windows</b><span>Un solo archivo .exe</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a></li>
+      <li><a href="https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-android.apk"><b>Android</b><span data-t="apk">APK para instalar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a></li>
+      <li><a href="https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-windows-x64.exe"><b>Windows</b><span data-t="exe">Un solo archivo .exe</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a></li>
       <li><a href="https://github.com/FilosofoCaucano/cenit/releases/latest/download/Cenit-linux-x64"><b>Linux</b><span>Mint, Ubuntu, Debian</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></a></li>
     </ul>
-    <p class="menor">En iPhone, abre esta página en Safari, toca Compartir y luego «Agregar a inicio». Queda como una app y también abre sin señal.</p>
+    <p class="menor" data-t="iphone">En iPhone, abre esta página en Safari, toca Compartir y luego «Agregar a inicio». Queda como una app y también abre sin señal.</p>
   </section>
 </main>
 
 <footer>
-  <p>Hecho en Colombia por <a href="https://github.com/FilosofoCaucano">FilosofoCaucano</a>. <a href="https://github.com/FilosofoCaucano/cenit">Código abierto</a>, licencia MIT.</p>
-  <p>Posición del sol con el algoritmo de la NOAA. Municipios de <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) y costas de Natural Earth.</p>
+  <p data-t="pie1">Hecho en Colombia por <a href="https://github.com/FilosofoCaucano">FilosofoCaucano</a>. <a href="https://github.com/FilosofoCaucano/cenit">Código abierto</a>, licencia MIT.</p>
+  <p data-t="pie2">Posición del sol con el algoritmo de la NOAA. Municipios de <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) y costas de Natural Earth.</p>
 </footer>
 
 <dialog class="hoja" id="hoja" aria-labelledby="hojaTitulo">
   <div class="hoja-cabeza">
-    <button class="redondo" id="hojaAtras" type="button" aria-label="Volver a los departamentos" hidden>
+    <button class="redondo" id="hojaAtras" type="button" data-t-aria="atras" aria-label="Volver a los departamentos" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <h2 id="hojaTitulo">¿Dónde estás?</h2>
-    <button class="redondo" id="hojaCerrar" type="button" aria-label="Cerrar">
+    <button class="redondo" id="hojaCerrar" type="button" data-t-aria="cerrar" aria-label="Cerrar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
   <div class="buscar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input type="search" id="buscar" placeholder="Busca tu municipio" aria-label="Buscar municipio" autocomplete="off" enterkeyhint="search">
+    <input type="search" id="buscar" data-t-pista="buscarTxt" placeholder="Busca tu municipio" data-t-aria="buscar" aria-label="Buscar municipio" autocomplete="off" enterkeyhint="search">
   </div>
   <button class="ubicar solo-web" id="ubicar" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-    Usar mi ubicación
+    <span data-t="ubicar">Usar mi ubicación</span>
   </button>
   <div class="lista" id="lista"></div>
 </dialog>
 
 <div class="recado" id="recado" role="status"></div>
 
+<script src="idiomas.js"></script>
 <script src="motor.js"></script>
 <script src="lugares.js"></script>
 <script src="mapa.js"></script>
