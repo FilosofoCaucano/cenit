@@ -1,3 +1,5 @@
+[![Portada: una maqueta facetada del proyecto](docs/cover.jpg)](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)
+
 # Cenit — Paso Cenital del Sol en Colombia
 
 [![Compilar escritorio](https://github.com/FilosofoCaucano/cenit/actions/workflows/escritorio.yml/badge.svg)](https://github.com/FilosofoCaucano/cenit/actions/workflows/escritorio.yml)
@@ -5,6 +7,8 @@
 [![Descargas](https://img.shields.io/github/downloads/FilosofoCaucano/cenit/total.svg)](https://github.com/FilosofoCaucano/cenit/releases)
 
 > **English:** Cenit finds the two dates each year when the sun passes directly overhead at solar noon, for any Colombian municipality. The desktop app (Python, CustomTkinter and Matplotlib) has downloads for Windows and Linux. The Android app has no release yet.
+
+**[La historia del proyecto, con imágenes](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/cenit.html)**
 
 ![Aplicación de escritorio: cuenta regresiva para el próximo paso cenital en Bogotá](docs/escritorio.jpg)
 
