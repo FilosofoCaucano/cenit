@@ -5,9 +5,7 @@ __pycache__/
 
 # Node / Capacitor
 movil/node_modules/
-# generado por build_movil.py (el comentario va aparte: git no admite
-# comentarios al final de línea, quedarían como parte del patrón)
-movil/www/
+# copia de web/ que hace `npx cap sync android`
 movil/android/app/src/main/assets/public/
 movil/android/.gradle/
 movil/android/build/

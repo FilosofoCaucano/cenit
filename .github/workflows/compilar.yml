@@ -1,0 +1,214 @@
+name: Probar y compilar
+
+# Las pruebas corren en cada push y en cada pull request: un error de cálculo
+# hay que verlo al empujarlo, no meses después al publicar una versión.
+# Compilar y publicar sigue atado a las etiquetas y a las corridas a mano.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # necesario para crear la Release
+
+jobs:
+  # Escritorio y móvil llevan la misma astronomía escrita dos veces, en Python
+  # y en JavaScript, y nada obliga a las dos copias a estar de acuerdo. Ya se
+  # separaron una vez y las dos apps mostraban días distintos para el mismo
+  # municipio. Esto lo comprueba en cada cambio.
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # El test de paridad corre web/motor.js en Node contra el motor de Python.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Dependencias
+        run: |
+          pip install -r requirements-dev.txt
+          playwright install --with-deps chromium
+
+      # Sin -m: aquí sí se corren los barridos lentos, que es donde aparecen
+      # las latitudes raras que ningún municipio de Colombia visita.
+      - name: Pruebas
+        run: pytest -q
+
+  # La app de Android es la misma carpeta web/ metida en un WebView. Sale sin
+  # firmar a propósito: la llave no está en GitHub, y sin firma no se instala.
+  # movil/README.md explica cómo firmarla antes de publicarla.
+  android:
+    needs: pruebas
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Compilar el APK
+        working-directory: movil
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+          cd android
+          bash gradlew assembleRelease --no-daemon --warning-mode=none
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/Cenit-android-sin-firmar.apk"
+
+      - name: Revisar qué quedó adentro
+        run: |
+          herramientas=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$herramientas/aapt2" dump badging Cenit-android-sin-firmar.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|launchable"
+          unzip -l Cenit-android-sin-firmar.apk | grep "assets/public/motor.js"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Cenit-android-sin-firmar
+          path: Cenit-android-sin-firmar.apk
+
+  compilar:
+    needs: pruebas
+    # En un push normal a main basta con las pruebas; compilar los binarios
+    # son varios minutos y solo hacen falta para publicar o para revisarlos
+    # a mano desde la pestaña Actions.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false # que un sistema roto no cancele el build del otro
+      matrix:
+        include:
+          - os: windows-latest
+            nombre: Cenit-windows-x64.exe
+            binario: dist/Cenit.exe
+          # Se compila en la Ubuntu más vieja disponible a propósito: el
+          # binario exige la glibc de la máquina donde se generó o superior.
+          # Compilándolo en 24.04 no arrancaría en Mint 21 ni en Ubuntu 22.04,
+          # que siguen con soporte. Al revés sí funciona.
+          - os: ubuntu-22.04
+            nombre: Cenit-linux-x64
+            binario: dist/Cenit
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # El Python de setup-python trae _tkinter, pero enlazado contra las
+      # librerías de Tcl/Tk del sistema, que en el runner no vienen. xvfb es
+      # una pantalla virtual: sin ella no se puede arrancar una app gráfica
+      # para probarla.
+      - name: Dependencias de sistema (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+
+      - name: Dependencias de Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      # --collect-all customtkinter: la librería carga sus temas desde
+      #   archivos .json que PyInstaller no detecta solo.
+      # --collect-data plotly: plotly.js va como dato del paquete y sin él
+      #   el globo se genera vacío.
+      - name: Compilar
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name Cenit
+          --collect-all customtkinter
+          --collect-data plotly
+          main.py
+
+      # Deja anotado en el log el suelo de compatibilidad, que es lo que
+      # decide en qué distribuciones arranca. Si algún día se cambia de
+      # runner, aquí se ve el impacto sin tener que adivinarlo.
+      #
+      # Se informa la glibc de ESTA máquina, no la que reporta objdump sobre
+      # el ejecutable: ahí solo se ve el bootloader de PyInstaller, que pide
+      # una versión muy vieja (2.14) y engaña. Las librerías que de verdad
+      # mandan (libpython, _tkinter...) viajan empaquetadas dentro y vienen
+      # de este runner, así que el suelo real es el de aquí.
+      - name: Suelo de compatibilidad (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          glibc=$(ldd --version | head -1 | grep -o '[0-9]\+\.[0-9]\+$')
+          echo "Compilado contra glibc $glibc — no arrancará en distribuciones anteriores."
+          echo "Compilado contra glibc \`$glibc\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # No basta con que el binario exista: lo que rompe de verdad es que
+      # falte un import y muera al arrancar. Se lanza de verdad y se
+      # comprueba que siga vivo a los 20 segundos.
+      - name: Prueba de arranque (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set +e
+          xvfb-run -a timeout 20 ${{ matrix.binario }}
+          codigo=$?
+          set -e
+          if [ $codigo -ne 124 ]; then
+            echo "::error::La app se cerró sola con código $codigo en vez de seguir corriendo."
+            exit 1
+          fi
+          echo "Sigue viva a los 20 s."
+
+      - name: Prueba de arranque (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "${{ matrix.binario }}" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) {
+            Write-Host "::error::La app se cerró sola con código $($p.ExitCode)."
+            exit 1
+          }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Sigue viva a los 20 s."
+
+      - name: Renombrar
+        shell: bash
+        run: mv "${{ matrix.binario }}" "${{ matrix.nombre }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.nombre }}
+          path: ${{ matrix.nombre }}
+
+  publicar:
+    # Solo cuando se etiqueta una versión; las ejecuciones manuales se quedan
+    # en artefactos descargables desde la pestaña Actions.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: compilar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Cenit-*x64*          # el APK se agrega a mano, ya firmado
+          path: artefactos
+          merge-multiple: true
+
+      - name: Crear la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --repo "${{ github.repository }}" \
+            --title "Cenit ${{ github.ref_name }}" \
+            --generate-notes \
+            artefactos/*

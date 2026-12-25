@@ -1,7 +1,7 @@
-# Solo para correr las pruebas. Quien únicamente quiera usar la app no
-# necesita esto: le basta con requirements.txt.
+# Solo para correr las pruebas. Para usar la app basta con requirements.txt.
 #
-# El test de paridad además necesita Node instalado, porque corre el motor
-# solar del móvil tal como está escrito en preview_movil.html.
+# Además hace falta Node (corre el motor solar de web/motor.js) y un navegador
+# para las pruebas de la página: playwright install chromium
 -r requirements.txt
+playwright>=1.50
 pytest>=8.0
